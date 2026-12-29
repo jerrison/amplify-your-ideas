@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Amplify Your Ideas
 
-## Getting Started
+Starter repository for the [Amplify Your Ideas](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas) hackathon on AWS Builder Center.
 
-First, run the development server:
+**Deadline:** January 15, 2027, 11:59 PM PST
+
+## What this repo is for
+
+Every submission needs a GitHub repo with the app code and a README that lets someone else run the project. This repo is the home for that work.
+
+The app itself is not built yet. Once the idea is chosen, this README will be updated with setup, local run, and deploy steps.
+
+## Local development
+
+The repository is scaffolded with [Next.js](https://nextjs.org) (App Router, TypeScript, Tailwind CSS) and an AWS Amplify Gen 3 fullstack backend.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result. You can start editing the page by modifying `app/page.tsx`; the page auto-updates as you edit it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Run `npm run build` for a production build and `npm run lint` for linting. See the [Next.js documentation](https://nextjs.org/docs) to learn more.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Hackathon requirements
 
-## Learn More
+1. Proof that the Amplify skill in the AWS Agent Toolkit was installed and used to build the app
+2. A web app deployed on AWS Amplify, on the Amplify free tier
+3. A live public URL that anyone can open during judging
+4. This GitHub repo, with app code and a README
+5. A demo video under 3 minutes
+6. A 500+ word Builder Center article covering the build, the problem, an aha moment, a useful tip, lessons learned, and running cost
+7. One category tag: `#workplace-efficiency`, `#daily-life-enhancement`, `#commercial-potential`, `#social-good`, or `#personal-expression`
+8. Original work that has not been published before
 
-To learn more about Next.js, take a look at the following resources:
+## Planned stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- AWS Amplify Gen 3 for hosting, and for database and sign-in if the app needs them
+- Selected Region: `us-east-2`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT
