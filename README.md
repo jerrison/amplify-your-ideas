@@ -124,7 +124,7 @@ The drafting button is optional: the shadow-check mechanic works with hand-writt
 ## Architecture
 
 - **Frontend**: Next.js 16 App Router with React 19 and Tailwind CSS 4. `app/page.tsx` renders `app/components/RadarApp.tsx`, a client-side app with three views: `AuthPanel` (sign in / sign up / Try the demo), `Dashboard` (your teams with each team's bus factor, coverage and counts, plus start-team and join-team forms) and `TeamRadar` (risk summary, single points of failure, `Heatmap`, cross-training plan with export, and a `TaskCard` per critical duty with its shadow check, attempt form and review buttons). `lib/backend.ts` creates one `@aws-amplifygen3/backend-client-js` client from the two build-time variables; `lib/radar.ts` holds the risk labels, plan builder, Markdown export, draft parser and error messages.
-- **Backend**: AWS Amplify Gen 3 fullstack backend (managed PostgreSQL 17, email/password auth, and a PostgREST-compatible Data API at `/rest` and `/auth`). Configuration lives in `amplify.jsonc`; the schema lives in one migration, `migrations/20261230004500_create_bus_factor_radar_schema.sql`.
+- **Backend**: AWS Amplify Gen 3 fullstack backend (managed PostgreSQL 17, email/password auth, and a PostgREST-compatible Data API at `/rest` and `/auth`). Configuration lives in `amplify.jsonc`; the schema lives in two migrations: `migrations/20261229235547_create_baton_handoff_schema.sql` is the earlier handoff schema this branch deployed first and stays byte for byte because an applied migration file is never renamed or removed, and `migrations/20261230004500_create_bus_factor_radar_schema.sql` drops those tables and functions and creates the radar schema.
 - **Tables** in `public`:
   - `teams`: `id`, `owner_id`, `name`, `description`, `join_code` (unique, six characters), `created_at`.
   - `team_members`: `(team_id, user_id)` primary key, `role` (`owner` or `member`), `display_name` (from the sign-up name in the token), `joined_at`.
@@ -171,7 +171,7 @@ The app was built with the **`aws-amplify` skill (version 3)** from the AWS Agen
 aws agent-toolkit add-skill --skill-name aws-amplify
 ```
 
-`aws agent-toolkit list-installed-skills` lists the installed skill as `aws-amplify` (Universal agent, version 3). The skill's references guided the scaffold (`aws amplifygen3 local init --type fullstack`), the single migration with its grants, row-level security, `security definer` helpers and SQL score, the Data API and SDK calls for sign-in and rows, the server-side session read (`createServerAuth`) and Bedrock integration in the drafting route, the RLS test approach, and the run-cost and pause/resume behavior above.
+`aws agent-toolkit list-installed-skills` lists the installed skill as `aws-amplify` (Universal agent, version 3). The skill's references guided the scaffold (`aws amplifygen3 local init --type fullstack`), the migrations with their grants, row-level security, `security definer` helpers and SQL score, and the rule that an applied migration file is never renamed or removed (the removal of the earlier schema goes in the new migration), the Data API and SDK calls for sign-in and rows, the server-side session read (`createServerAuth`) and Bedrock integration in the drafting route, the RLS test approach, and the run-cost and pause/resume behavior above.
 
 ## License
 

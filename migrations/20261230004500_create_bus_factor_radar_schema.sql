@@ -1,15 +1,33 @@
 -- Bus Factor Radar: find the tasks only one person can do and prove who else can.
 --
--- One migration creates the public tables, their column grants, row level
--- security policies, the private helpers the policies and the radar call, and
--- the security-definer functions that create and join a team and bound AI
--- drafts. The Data API only serves public; the private schema stays out of
--- /rest/rpc.
+-- This migration replaces the Baton handoff schema that the earlier migration
+-- in this repository created: it drops those tables and functions, then
+-- creates the radar's public tables, their column grants, row level security
+-- policies, the private helpers the policies and the radar call, and the
+-- security-definer functions that create and join a team and bound AI drafts.
+-- The Data API only serves public; the private schema stays out of /rest/rpc.
+--
+-- An applied migration file is never renamed or removed, because a deployed
+-- branch that applied it fails the next deploy with `missing_applied`; the
+-- removal of that schema belongs here, in the new migration.
 --
 -- The bus factor of a task is 1 plus the number of distinct peers (never the
 -- claimant) whose shadow-check attempt on that task was passed. It is computed
 -- in SQL only (private.task_bus_factor), so no model and no client writes the
 -- score.
+
+-- The Baton tables and public functions this app replaces. `cascade` also
+-- drops the trigger and the policies that hung off the Baton tables; the
+-- Baton private helpers go with the schema drop below.
+drop table if exists
+  public.handoff_questions,
+  public.handoff_items,
+  public.handoff_members,
+  public.handoffs
+  cascade;
+
+drop function if exists public.create_handoff(text, text);
+drop function if exists public.join_handoff(text);
 
 -- `local reset` drops only the objects in public, so drop the private schema
 -- first: it lets this migration replay cleanly after a reset. On a fresh
