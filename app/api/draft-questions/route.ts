@@ -72,16 +72,17 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  // Count the draft against the caller's 24-hour budget before the model call.
+  // Reserve against the caller's 24-hour budget before the model call; the
+  // reservation id is confirmed below once the model answers.
   const backend = createClient(url, key, { webTokenProvider: () => token });
-  const { data: claimed, error: claimError } = await backend.rpc("claim_ai_draft");
+  const { data: draftId, error: claimError } = await backend.rpc("claim_ai_draft");
   if (claimError) {
     return fail(502, "Couldn't check your AI draft budget. Try again.");
   }
-  if (claimed !== true) {
+  if (draftId === null || draftId === undefined) {
     return fail(
       429,
-      "You have used your 10 AI drafts for the last 24 hours. Write the questions yourself or try again later.",
+      "You have reached the AI draft limit of 10 in 24 hours. Write the questions yourself or try again later.",
     );
   }
 
@@ -101,18 +102,22 @@ export async function POST(request: Request): Promise<Response> {
     text = result.text;
   } catch (error) {
     console.error("Bedrock question draft failed:", error instanceof Error ? error.message : error);
-    // The model never answered, so the reservation goes back and the caller
-    // keeps all ten drafts. A reply that parsed badly below keeps its row,
-    // because that call did spend the model.
-    try {
-      await backend.rpc("release_ai_draft");
-    } catch {
-      // A failed release leaves the reservation spent; the 502 still answers.
-    }
+    // The model never answered, so the reservation is left unconfirmed and
+    // stops counting against the budget after two minutes; the caller keeps
+    // all ten drafts.
     return fail(
       502,
       "The drafting model did not answer. Try again or write the three questions yourself.",
     );
+  }
+
+  // The model answered, so this call counts against the 24-hour budget even if
+  // the reply does not parse into three questions.
+  try {
+    await backend.rpc("confirm_ai_draft", { p_id: draftId });
+  } catch {
+    // A failed confirm leaves the row unconfirmed, which frees the slot after
+    // two minutes; the drafted questions still answer.
   }
 
   const questions = parseDraftedQuestions(text);

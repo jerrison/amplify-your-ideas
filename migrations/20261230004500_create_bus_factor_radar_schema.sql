@@ -114,11 +114,16 @@ create index attempts_task_id_idx on public.attempts (task_id);
 create index attempts_team_id_idx on public.attempts (team_id);
 create index attempts_peer_id_idx on public.attempts (peer_id);
 
--- One row per AI draft request; public.claim_ai_draft() counts the caller's
--- rows in the last 24 hours so a signed-in user cannot spend without bound.
+-- One row per AI draft reservation. public.claim_ai_draft() counts the
+-- caller's spent rows in the last 24 hours plus any reservation still inside
+-- its two-minute window, so a signed-in user cannot spend without bound and a
+-- model call that never answered costs no budget. Rows are written only by
+-- claim_ai_draft() and confirm_ai_draft(); there is no delete grant or release
+-- function, so a caller cannot clear their own rows to reset the budget.
 create table public.ai_drafts (
   id         bigint generated always as identity primary key,
   user_id    text not null default auth.uid() references auth."user"(id) on delete cascade,
+  state      text not null default 'reserved' check (state in ('reserved', 'spent')),
   created_at timestamptz not null default now()
 );
 
@@ -350,8 +355,9 @@ grant insert (check_id, task_id, team_id, answer_1, answer_2, answer_3)
 grant update (answer_1, answer_2, answer_3, result, reviewed_by, reviewed_at, updated_at)
   on public.attempts to authenticated;
 
--- ai_drafts: a signed-in user may read their own rows; only claim_ai_draft()
--- writes them.
+-- ai_drafts: a signed-in user may read their own rows; rows come only from
+-- claim_ai_draft() and only confirm_ai_draft() changes one, so no caller can
+-- delete or reset a reservation.
 
 create policy "ai_drafts_select_own" on public.ai_drafts
   for select to authenticated
@@ -742,13 +748,17 @@ begin
 end;
 $$;
 
--- public.claim_ai_draft: reserves one AI draft for the caller when fewer than
--- ten were used in the last 24 hours and returns true; false when the budget is
--- spent. The transaction-scoped advisory lock serializes two concurrent calls
--- by the same user, so both cannot slip past the count.
+-- public.claim_ai_draft: reserves one AI draft for the caller and returns the
+-- reservation id, or null when the budget is spent. A row counts against the
+-- ten-per-24-hours limit when it is spent, or while it is an unconfirmed
+-- reservation younger than two minutes; a reservation the route never confirms
+-- (the model call failed before answering) therefore stops counting on its
+-- own, and no caller can delete a row to get a slot back. The
+-- transaction-scoped advisory lock serializes two concurrent calls by the same
+-- user, so both cannot slip past the count.
 
 create function public.claim_ai_draft()
-returns boolean
+returns bigint
 language plpgsql
 security definer
 set search_path = ''
@@ -756,6 +766,7 @@ as $$
 declare
   v_uid text := (select auth.uid());
   v_used integer;
+  v_id bigint;
   v_limit constant integer := 10;
 begin
   if v_uid is null then
@@ -767,23 +778,25 @@ begin
   select count(*)::integer into v_used
   from public.ai_drafts d
   where d.user_id = v_uid
-    and d.created_at > now() - interval '24 hours';
+    and d.created_at > now() - interval '24 hours'
+    and (d.state = 'spent' or d.created_at > now() - interval '2 minutes');
 
   if v_used >= v_limit then
-    return false;
+    return null;
   end if;
 
-  insert into public.ai_drafts (user_id) values (v_uid);
-  return true;
+  insert into public.ai_drafts (user_id) values (v_uid)
+  returning id into v_id;
+  return v_id;
 end;
 $$;
 
--- public.release_ai_draft: gives back the caller's newest reservation when the
--- drafting route could not reach the model, so a transient model error does not
--- spend one of the ten daily drafts. It deletes at most one of the caller's own
--- rows and returns false when the caller has none.
+-- public.confirm_ai_draft: marks the caller's own reservation spent once the
+-- model answered, so the call counts against the 24-hour budget whether or not
+-- its reply parsed. It touches no other user's row and returns false when the
+-- reservation is not the caller's or is already spent.
 
-create function public.release_ai_draft()
+create function public.confirm_ai_draft(p_id bigint)
 returns boolean
 language plpgsql
 security definer
@@ -791,34 +804,25 @@ set search_path = ''
 as $$
 declare
   v_uid text := (select auth.uid());
-  v_id bigint;
 begin
   if v_uid is null then
     raise exception 'Sign in before drafting questions.' using errcode = '28000';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(v_uid, 0));
-
-  select d.id into v_id
-  from public.ai_drafts d
-  where d.user_id = v_uid
-  order by d.created_at desc, d.id desc
-  limit 1;
-
-  if v_id is null then
-    return false;
-  end if;
-
-  delete from public.ai_drafts d where d.id = v_id and d.user_id = v_uid;
-  return true;
+  update public.ai_drafts d
+  set state = 'spent'
+  where d.id = p_id
+    and d.user_id = v_uid
+    and d.state = 'reserved';
+  return found;
 end;
 $$;
 
 revoke all on function public.my_radar() from public, anon;
 revoke all on function public.team_radar(bigint) from public, anon;
 revoke all on function public.claim_ai_draft() from public, anon;
-revoke all on function public.release_ai_draft() from public, anon;
+revoke all on function public.confirm_ai_draft(bigint) from public, anon;
 grant execute on function public.my_radar() to authenticated;
 grant execute on function public.team_radar(bigint) to authenticated;
 grant execute on function public.claim_ai_draft() to authenticated;
-grant execute on function public.release_ai_draft() to authenticated;
+grant execute on function public.confirm_ai_draft(bigint) to authenticated;

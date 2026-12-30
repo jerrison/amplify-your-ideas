@@ -138,7 +138,7 @@ try {
     ["my_radar", () => anon.rpc("my_radar")],
     ["team_radar", () => anon.rpc("team_radar", { p_team_id: teamId })],
     ["claim_ai_draft", () => anon.rpc("claim_ai_draft")],
-    ["release_ai_draft", () => anon.rpc("release_ai_draft")],
+    ["confirm_ai_draft", () => anon.rpc("confirm_ai_draft", { p_id: 1 })],
   ]) {
     const result = await call();
     check(`signed-out ${name} is refused with 42501`, result.error?.code === "42501", errorText(result.error));
@@ -512,37 +512,51 @@ try {
   check("team owner deletes a member's task", !ownerDeletesTask.error && (ownerDeletesTask.data ?? []).length === 1, errorText(ownerDeletesTask.error));
 
   // AI draft budget: ten per user per 24 hours; the table is read-only to its
-  // owner, and release_ai_draft() gives back the newest reservation.
-  const claims = [];
+  // owner, a reservation the route does not confirm stops counting after two
+  // minutes, and confirming a reservation makes it count for the day.
+  const reserved = [];
   for (let i = 0; i < 10; i += 1) {
     const claim = await b.backend.rpc("claim_ai_draft");
-    claims.push(claim.error ? errorText(claim.error) : claim.data);
+    reserved.push(claim.error ? errorText(claim.error) : claim.data);
   }
   check(
-    "claim_ai_draft returns true for ten drafts",
-    claims.every((value) => value === true),
-    JSON.stringify(claims),
+    "claim_ai_draft reserves ten drafts and returns their ids",
+    reserved.every((value) => typeof value === "number" && Number.isFinite(value)) &&
+      new Set(reserved).size === 10,
+    JSON.stringify(reserved),
   );
-  const bDrafts = await b.backend.from("ai_drafts").select("id");
-  check("caller reads their own ten draft rows only", !bDrafts.error && (bDrafts.data ?? []).length === 10, errorText(bDrafts.error));
+  const bDrafts = await b.backend.from("ai_drafts").select("id, state");
+  check(
+    "caller reads their own ten draft rows only",
+    !bDrafts.error && (bDrafts.data ?? []).length === 10 && (bDrafts.data ?? []).every((row) => row.state === "reserved"),
+    errorText(bDrafts.error) || JSON.stringify(bDrafts.data),
+  );
   const aDrafts = await a.backend.from("ai_drafts").select("id");
   check("other users see no draft rows", !aDrafts.error && (aDrafts.data ?? []).length === 0, errorText(aDrafts.error));
   const eleventh = await b.backend.rpc("claim_ai_draft");
   check(
-    "claim_ai_draft returns false for the eleventh draft in 24 hours",
-    !eleventh.error && eleventh.data === false,
+    "claim_ai_draft returns null for the eleventh draft in 24 hours",
+    !eleventh.error && eleventh.data === null,
     errorText(eleventh.error) || JSON.stringify(eleventh.data),
   );
   const directDraft = await b.backend.from("ai_drafts").insert({ user_id: b.id }).select("id");
   check("no direct insert grant on ai_drafts", directDraft.error?.code === "42501", errorText(directDraft.error));
-  const released = await b.backend.rpc("release_ai_draft");
-  check("release_ai_draft gives back the newest reservation", !released.error && released.data === true, errorText(released.error) || JSON.stringify(released.data));
-  const bAfterRelease = await b.backend.from("ai_drafts").select("id");
-  check("the released reservation is gone", !bAfterRelease.error && (bAfterRelease.data ?? []).length === 9, errorText(bAfterRelease.error));
-  const reClaim = await b.backend.rpc("claim_ai_draft");
-  check("a released draft frees one slot in the budget", !reClaim.error && reClaim.data === true, errorText(reClaim.error) || JSON.stringify(reClaim.data));
-  const aRelease = await a.backend.rpc("release_ai_draft");
-  check("release_ai_draft returns false for a caller with no drafts", !aRelease.error && aRelease.data === false, errorText(aRelease.error) || JSON.stringify(aRelease.data));
+  const deleteDraft = await b.backend.from("ai_drafts").delete().eq("id", reserved[0]).select("id");
+  check(
+    "no caller can delete a draft row to reset the budget",
+    Boolean(deleteDraft.error) || (deleteDraft.data ?? []).length === 0,
+    errorText(deleteDraft.error) || JSON.stringify(deleteDraft.data),
+  );
+  const confirmed = await b.backend.rpc("confirm_ai_draft", { p_id: reserved[0] });
+  check("confirm_ai_draft marks the caller's own reservation spent", !confirmed.error && confirmed.data === true, errorText(confirmed.error) || JSON.stringify(confirmed.data));
+  const aConfirm = await a.backend.rpc("confirm_ai_draft", { p_id: reserved[1] });
+  check("another user cannot confirm someone else's reservation", !aConfirm.error && aConfirm.data === false, errorText(aConfirm.error) || JSON.stringify(aConfirm.data));
+  const confirmedAgain = await b.backend.rpc("confirm_ai_draft", { p_id: reserved[0] });
+  check("a spent reservation is not confirmed twice", !confirmedAgain.error && confirmedAgain.data === false, errorText(confirmedAgain.error) || JSON.stringify(confirmedAgain.data));
+  const bSpent = await b.backend.from("ai_drafts").select("state").eq("id", reserved[0]).single();
+  check("the confirmed row reads spent", !bSpent.error && bSpent.data?.state === "spent", errorText(bSpent.error) || JSON.stringify(bSpent.data));
+  const stillBlocked = await b.backend.rpc("claim_ai_draft");
+  check("confirming a reservation does not free a slot", !stillBlocked.error && stillBlocked.data === null, errorText(stillBlocked.error) || JSON.stringify(stillBlocked.data));
 
   // Clean up through the owner's session (cascades members, tasks, checks, attempts).
   const deleted = await a.backend.from("teams").delete().eq("id", teamId).select("id");
