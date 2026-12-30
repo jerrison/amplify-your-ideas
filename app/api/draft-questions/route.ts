@@ -85,32 +85,43 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  let text: string;
   try {
     const bedrock = createAmazonBedrock({
       region,
       credentialProvider: fromNodeProviderChain(),
     });
-    const { text } = await generateText({
+    const result = await generateText({
       model: bedrock(modelId),
       instructions: INSTRUCTIONS,
       prompt: `Task notes:\n"""\n${sop}\n"""`,
       temperature: 0.2,
       maxOutputTokens: 500,
     });
-    const questions = parseDraftedQuestions(text);
-    if (!questions) {
-      return fail(
-        502,
-        "The drafting model did not return three questions. Try again or write them yourself.",
-      );
-    }
-    const ok: DraftResponse = { questions, source: "bedrock" };
-    return Response.json(ok);
+    text = result.text;
   } catch (error) {
     console.error("Bedrock question draft failed:", error instanceof Error ? error.message : error);
+    // The model never answered, so the reservation goes back and the caller
+    // keeps all ten drafts. A reply that parsed badly below keeps its row,
+    // because that call did spend the model.
+    try {
+      await backend.rpc("release_ai_draft");
+    } catch {
+      // A failed release leaves the reservation spent; the 502 still answers.
+    }
     return fail(
       502,
       "The drafting model did not answer. Try again or write the three questions yourself.",
     );
   }
+
+  const questions = parseDraftedQuestions(text);
+  if (!questions) {
+    return fail(
+      502,
+      "The drafting model did not return three questions. Try again or write them yourself.",
+    );
+  }
+  const ok: DraftResponse = { questions, source: "bedrock" };
+  return Response.json(ok);
 }

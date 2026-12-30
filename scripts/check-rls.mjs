@@ -95,17 +95,31 @@ try {
 
   const ownerRead = await a.backend
     .from("teams")
-    .select("id, owner_id, name, join_code")
+    .select("id, owner_id, name")
     .eq("id", teamId)
     .single();
   check(
-    "owner reads the team with a six-character join code",
-    !ownerRead.error &&
-      ownerRead.data?.owner_id === a.id &&
-      /^[A-Z2-9]{6}$/.test(ownerRead.data?.join_code ?? ""),
+    "owner reads the team row without the join code column",
+    !ownerRead.error && ownerRead.data?.owner_id === a.id && ownerRead.data?.name === "RLS check team",
     errorText(ownerRead.error) || JSON.stringify(ownerRead.data),
   );
-  const code = ownerRead.data?.join_code ?? "";
+  // join_code is not in the select grant on teams: nobody reads it directly,
+  // the owner gets it from my_radar() and team_radar().
+  const ownerSecret = await a.backend.from("teams").select("join_code").eq("id", teamId);
+  check(
+    "direct select of teams.join_code is refused with 42501, even for the owner",
+    ownerSecret.error?.code === "42501",
+    errorText(ownerSecret.error) || JSON.stringify(ownerSecret.data),
+  );
+  const ownerCards = await a.backend.rpc("my_radar");
+  const code = Array.isArray(ownerCards.data)
+    ? (ownerCards.data.find((card) => Number(card?.team?.id) === teamId)?.team?.join_code ?? "")
+    : "";
+  check(
+    "owner reads the six-character join code through my_radar",
+    !ownerCards.error && /^[A-Z2-9]{6}$/.test(code),
+    errorText(ownerCards.error) || JSON.stringify(ownerCards.data),
+  );
 
   const ownerMember = await a.backend
     .from("team_members")
@@ -124,6 +138,7 @@ try {
     ["my_radar", () => anon.rpc("my_radar")],
     ["team_radar", () => anon.rpc("team_radar", { p_team_id: teamId })],
     ["claim_ai_draft", () => anon.rpc("claim_ai_draft")],
+    ["release_ai_draft", () => anon.rpc("release_ai_draft")],
   ]) {
     const result = await call();
     check(`signed-out ${name} is refused with 42501`, result.error?.code === "42501", errorText(result.error));
@@ -165,6 +180,12 @@ try {
   check("join_team adds B with the code in any case", !joined.error && Number(joined.data) === teamId, errorText(joined.error));
   const joinedAgain = await b.backend.rpc("join_team", { code });
   check("join_team is idempotent", !joinedAgain.error && Number(joinedAgain.data) === teamId, errorText(joinedAgain.error));
+  const memberSecret = await b.backend.from("teams").select("join_code").eq("id", teamId);
+  check(
+    "member's direct select of teams.join_code is refused with 42501",
+    memberSecret.error?.code === "42501",
+    errorText(memberSecret.error) || JSON.stringify(memberSecret.data),
+  );
 
   // Two claims: task 1 by A, task 2 by B.
   const task1 = await a.backend
@@ -490,15 +511,38 @@ try {
   const ownerDeletesTask = await a.backend.from("tasks").delete().eq("id", task3Id).select("id");
   check("team owner deletes a member's task", !ownerDeletesTask.error && (ownerDeletesTask.data ?? []).length === 1, errorText(ownerDeletesTask.error));
 
-  // AI draft budget: counted per user; the table is read-only to its owner.
-  const draft1 = await b.backend.rpc("claim_ai_draft");
-  check("claim_ai_draft returns true for the first draft", !draft1.error && draft1.data === true, errorText(draft1.error));
+  // AI draft budget: ten per user per 24 hours; the table is read-only to its
+  // owner, and release_ai_draft() gives back the newest reservation.
+  const claims = [];
+  for (let i = 0; i < 10; i += 1) {
+    const claim = await b.backend.rpc("claim_ai_draft");
+    claims.push(claim.error ? errorText(claim.error) : claim.data);
+  }
+  check(
+    "claim_ai_draft returns true for ten drafts",
+    claims.every((value) => value === true),
+    JSON.stringify(claims),
+  );
   const bDrafts = await b.backend.from("ai_drafts").select("id");
-  check("caller reads their own draft rows only", !bDrafts.error && (bDrafts.data ?? []).length === 1, errorText(bDrafts.error));
+  check("caller reads their own ten draft rows only", !bDrafts.error && (bDrafts.data ?? []).length === 10, errorText(bDrafts.error));
   const aDrafts = await a.backend.from("ai_drafts").select("id");
   check("other users see no draft rows", !aDrafts.error && (aDrafts.data ?? []).length === 0, errorText(aDrafts.error));
+  const eleventh = await b.backend.rpc("claim_ai_draft");
+  check(
+    "claim_ai_draft returns false for the eleventh draft in 24 hours",
+    !eleventh.error && eleventh.data === false,
+    errorText(eleventh.error) || JSON.stringify(eleventh.data),
+  );
   const directDraft = await b.backend.from("ai_drafts").insert({ user_id: b.id }).select("id");
   check("no direct insert grant on ai_drafts", directDraft.error?.code === "42501", errorText(directDraft.error));
+  const released = await b.backend.rpc("release_ai_draft");
+  check("release_ai_draft gives back the newest reservation", !released.error && released.data === true, errorText(released.error) || JSON.stringify(released.data));
+  const bAfterRelease = await b.backend.from("ai_drafts").select("id");
+  check("the released reservation is gone", !bAfterRelease.error && (bAfterRelease.data ?? []).length === 9, errorText(bAfterRelease.error));
+  const reClaim = await b.backend.rpc("claim_ai_draft");
+  check("a released draft frees one slot in the budget", !reClaim.error && reClaim.data === true, errorText(reClaim.error) || JSON.stringify(reClaim.data));
+  const aRelease = await a.backend.rpc("release_ai_draft");
+  check("release_ai_draft returns false for a caller with no drafts", !aRelease.error && aRelease.data === false, errorText(aRelease.error) || JSON.stringify(aRelease.data));
 
   // Clean up through the owner's session (cascades members, tasks, checks, attempts).
   const deleted = await a.backend.from("teams").delete().eq("id", teamId).select("id");

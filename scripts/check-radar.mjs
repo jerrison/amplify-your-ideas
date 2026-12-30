@@ -10,7 +10,6 @@ import {
   parseDraftedQuestions,
   riskLabel,
   riskLevel,
-  summaryLine,
 } from "../lib/radar.ts";
 
 const failures = [];
@@ -30,17 +29,6 @@ check("bus factor at the goal is covered", riskLevel(3, 3) === "low" && riskLabe
 check("a two-person team is covered at bus factor 2", riskLevel(2, 2) === "low" && riskLabel(2, 2) === "Covered");
 check("a solo team's task is still a single point of failure", riskLevel(1, 2) === "high");
 check("cell labels name every state", cellLabel("owner") === "Owns this task" && cellLabel("verified") === "Passed the shadow check" && cellLabel("pending") === "Shadow check waiting for review" && cellLabel("failed") === "Shadow check not passed yet" && cellLabel("none") === "Not checked");
-
-// Summary lines.
-check("summary line for an empty team", summaryLine({ tasks: 0, members: 1, goal: 2, bus_factor: 0, at_risk: 0, thin: 0, covered: 0, coverage_percent: 0 }) === "No critical duties mapped yet");
-check(
-  "summary line lists risk counts",
-  summaryLine({ tasks: 3, members: 3, goal: 3, bus_factor: 1, at_risk: 2, thin: 1, covered: 0, coverage_percent: 17 }) === "Bus factor 1 · 17% coverage · 2 single points of failure · 1 task thin",
-);
-check(
-  "summary line for a fully covered team",
-  summaryLine({ tasks: 3, members: 3, goal: 3, bus_factor: 3, at_risk: 0, thin: 0, covered: 3, coverage_percent: 100 }) === "Bus factor 3 · 100% coverage · every task covered",
-);
 
 // A three-person team matching the demo seed.
 function attempt(overrides) {

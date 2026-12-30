@@ -42,7 +42,7 @@ export default function Heatmap({ rows, members, summary }: Props) {
         </caption>
         <thead>
           <tr className="border-b border-border">
-            <th scope="col" className="px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted">
+            <th scope="col" className="px-3 py-2.5 text-xs font-semibold text-muted">
               Critical duty
             </th>
             {members.map((member) => (
@@ -65,7 +65,10 @@ export default function Heatmap({ rows, members, summary }: Props) {
               <th scope="row" className="max-w-64 px-3 py-2.5 align-top font-medium">
                 <span className="block truncate font-medium">{row.title}</span>
                 <span className="mt-0.5 block text-xs font-normal text-muted">
-                  Bus factor {row.bus_factor} · {riskLabel(row.bus_factor, summary.goal)}
+                  Bus factor {row.bus_factor}
+                </span>
+                <span className="block text-xs font-normal text-muted">
+                  {riskLabel(row.bus_factor, summary.goal)}
                 </span>
               </th>
               {row.cells.map((cell) => (

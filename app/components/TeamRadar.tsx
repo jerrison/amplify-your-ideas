@@ -3,13 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import Heatmap from "./Heatmap";
 import TaskCard from "./TaskCard";
-import {
-  buildCrossTrainingPlan,
-  buildPlan,
-  plural,
-  riskLabel,
-  summaryLine,
-} from "@/lib/radar";
+import { buildCrossTrainingPlan, buildPlan, plural, riskLabel } from "@/lib/radar";
 import type { RadarData, RadarTask, SessionUser } from "@/lib/types";
 
 type QuestionSet = [string, string, string];
@@ -212,10 +206,10 @@ export default function TeamRadar({
                 className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs ring-1 ring-border"
               >
                 <span className="font-medium">{member.display_name}</span>
-                <span className="text-muted">
-                  {member.role === "owner" ? "team owner" : "member"}
-                  {member.user_id === viewer.user_id ? " · you" : ""}
-                </span>
+                <span className="text-muted">{member.role === "owner" ? "team owner" : "member"}</span>
+                {member.user_id === viewer.user_id && (
+                  <span className="rounded-full bg-accent-soft px-1.5 text-accent">you</span>
+                )}
               </li>
             ))}
           </ul>
@@ -223,9 +217,7 @@ export default function TeamRadar({
 
         {team.join_code && (
           <div className="rounded-xl border border-border bg-surface px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Join code for teammates
-            </p>
+            <p className="text-xs font-semibold text-muted">Join code for teammates</p>
             <div className="mt-1 flex items-center gap-3">
               <code className="font-mono text-lg font-semibold tracking-widest">
                 {team.join_code}
@@ -251,229 +243,233 @@ export default function TeamRadar({
         )}
       </header>
 
-      <section
-        aria-label="Risk summary"
-        className="mt-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Team bus factor</p>
-            <p className="mt-1 flex items-baseline gap-2">
-              <span className="text-4xl font-semibold tracking-tight">
-                {summary.tasks === 0 ? "—" : summary.bus_factor}
-              </span>
-              <span className="text-sm text-muted">
-                {summary.tasks === 0 ? "no duties mapped" : `target ${summary.goal} per duty`}
-              </span>
-            </p>
-          </div>
-          <div className="min-w-56 flex-1">
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="font-medium">Coverage toward the target</span>
-              <span className="font-semibold">{summary.coverage_percent}%</span>
-            </div>
-            <div
-              className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
-              role="img"
-              aria-label={`${summary.coverage_percent}% coverage toward ${summary.goal} verified people per duty`}
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-[width] duration-300"
-                style={{ width: `${summary.coverage_percent}%` }}
-              />
-            </div>
-            <p className="mt-1.5 text-xs text-muted">{summaryLine(summary)}</p>
-          </div>
-        </div>
-
-        <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg bg-danger-soft px-3 py-2">
-            <dt className="text-xs font-medium text-danger">Single points of failure</dt>
-            <dd className="text-xl font-semibold text-danger">{summary.at_risk}</dd>
-          </div>
-          <div className="rounded-lg bg-warn-soft px-3 py-2">
-            <dt className="text-xs font-medium text-warn">Thin cover</dt>
-            <dd className="text-xl font-semibold text-warn">{summary.thin}</dd>
-          </div>
-          <div className="rounded-lg bg-accent-soft px-3 py-2">
-            <dt className="text-xs font-medium text-accent">Covered</dt>
-            <dd className="text-xl font-semibold text-accent">{summary.covered}</dd>
-          </div>
-          <div className="rounded-lg bg-surface-muted px-3 py-2">
-            <dt className="text-xs font-medium text-muted">Critical duties</dt>
-            <dd className="text-xl font-semibold">{summary.tasks}</dd>
-          </div>
-        </dl>
-
-        <p className="mt-3 text-xs leading-5 text-muted">
-          A duty&apos;s bus factor is 1 plus the number of teammates who passed its shadow check.
-          The team&apos;s bus factor is the lowest of its duties. A duty is covered at {summary.goal}{" "}
-          verified people.
-        </p>
-      </section>
-
-      {tasks.length > 0 && (
-        <section aria-label="Single points of failure" className="mt-6">
-          <h2 className="text-base font-semibold tracking-tight">Single points of failure</h2>
-          {singlePoints.length === 0 ? (
-            <p className="mt-2 rounded-xl border border-border bg-accent-soft px-4 py-3 text-sm text-accent">
-              No single points of failure. Every duty has at least two people who can do it.
-            </p>
-          ) : (
-            <ul className="mt-2 space-y-1.5">
-              {singlePoints.map((task) => (
-                <li
-                  key={task.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm"
-                >
-                  <span className="font-medium">{task.title}</span>
-                  <span className="text-xs text-muted">
-                    Only {task.owner_name} can do it · bus factor {task.bus_factor} of{" "}
-                    {summary.goal} · {riskLabel(task.bus_factor, summary.goal)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <section aria-label="Risk heatmap" className="mt-6">
-        <h2 className="text-base font-semibold tracking-tight">Risk heatmap</h2>
-        <p className="mb-2 mt-1 text-sm text-muted">
-          Who can do what. A cell turns green only when that teammate passes the duty&apos;s
-          shadow check.
-        </p>
-        <Heatmap rows={radar.heatmap} members={members} summary={summary} />
-      </section>
-
-      <section aria-label="Cross-training plan" className="mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold tracking-tight">Cross-training plan</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={exportPlan}
-              className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong"
-            >
-              Export plan (.md)
-            </button>
-            <button
-              type="button"
-              onClick={copyPlan}
-              className="rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted"
-            >
-              Copy plan
-            </button>
-          </div>
-        </div>
-        <p className="mt-1 text-sm text-muted">
-          The next teammate to ask for each duty that is not covered yet, least cross-trained
-          first. Export downloads the plan as Markdown; the join code is never included.
-        </p>
-        {planNote && (
-          <p role="status" className="mt-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">
-            {planNote}
-          </p>
-        )}
-        {plan.length === 0 ? (
-          <p className="mt-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm text-muted">
-            {tasks.length === 0
-              ? "Map a critical duty to get a cross-training plan."
-              : `Every duty has reached ${summary.goal} verified people. Nothing to cross-train right now.`}
-          </p>
-        ) : (
-          <ol className="mt-2 space-y-2">
-            {plan.map((item) => (
-              <li key={item.taskId} className="rounded-xl border border-border bg-surface px-4 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{item.title}</p>
-                  <span className="text-xs text-muted">
-                    Bus factor {item.busFactor} of {item.goal} · needs{" "}
-                    {plural(item.needed, "more verified peer", "more verified peers")}
-                  </span>
-                </div>
-                {item.inProgress.length > 0 && (
-                  <p className="mt-1 text-sm text-warn">
-                    In progress: {item.inProgress.join(", ")} — shadow check waiting for review.
-                  </p>
-                )}
-                {item.suggested.length > 0 && (
-                  <p className="mt-1 text-sm leading-6">
-                    Ask{" "}
-                    {item.suggested
-                      .map(
-                        (peer) =>
-                          `${peer.name} (verified on ${plural(peer.verifiedTasks, "duty", "duties")})`,
-                      )
-                      .join(", ")}{" "}
-                    to pass the shadow check.
-                  </p>
-                )}
-                {item.suggested.length === 0 && item.inProgress.length === 0 && (
-                  <p className="mt-1 text-sm leading-6 text-muted">
-                    No other teammate is free to ask yet. Share the join code with a teammate.
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <section aria-label="Critical duties" className="mt-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold tracking-tight">
-            Critical duties ({tasks.length})
-          </h2>
-          {!showAdd && (
-            <button
-              type="button"
-              onClick={() => setShowAdd(true)}
-              className="rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted"
-            >
-              Add a critical duty
-            </button>
-          )}
-        </div>
-
-        {showAdd && (
+      {tasks.length === 0 ? (
+        <section aria-label="Critical duties" className="mt-6">
+          <h2 className="text-base font-semibold tracking-tight">Critical duties</h2>
           <div className="mt-2">
             <AddTaskForm onAdd={onAddTask} />
-            {tasks.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowAdd(false)}
-                className="mt-2 text-sm font-medium text-muted underline underline-offset-4"
-              >
-                Close
-              </button>
-            )}
           </div>
-        )}
+        </section>
+      ) : (
+        <>
+          <section
+            aria-label="Risk summary"
+            className="mt-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold text-muted">Team bus factor</p>
+                <p className="mt-1 flex items-baseline gap-2">
+                  <span className="text-4xl font-semibold tracking-tight">
+                    {summary.bus_factor}
+                  </span>
+                  <span className="text-sm text-muted">target {summary.goal} per duty</span>
+                </p>
+              </div>
+              <div className="min-w-56 flex-1">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="font-medium">Coverage toward the target</span>
+                  <span className="font-semibold">{summary.coverage_percent}%</span>
+                </div>
+                <div
+                  className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
+                  role="img"
+                  aria-label={`${summary.coverage_percent}% coverage toward ${summary.goal} verified people per duty`}
+                >
+                  <div
+                    className="h-full rounded-full bg-accent transition-[width] duration-300"
+                    style={{ width: `${summary.coverage_percent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
 
-        {tasks.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">
-            No critical duties mapped yet. Add the first one above.
-          </p>
-        ) : (
-          <div className="mt-3 space-y-4">
-            {tasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                viewer={user}
-                isTeamOwner={viewer.is_owner}
-                goal={summary.goal}
-                onSaveCheck={onSaveCheck}
-                onUpdateCheck={onUpdateCheck}
-                onSubmitAttempt={onSubmitAttempt}
-                onReview={onReview}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+            <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-lg bg-danger-soft px-3 py-2">
+                <dt className="text-xs font-medium text-danger">Single points of failure</dt>
+                <dd className="text-xl font-semibold text-danger">{summary.at_risk}</dd>
+              </div>
+              <div className="rounded-lg bg-warn-soft px-3 py-2">
+                <dt className="text-xs font-medium text-warn">Thin cover</dt>
+                <dd className="text-xl font-semibold text-warn">{summary.thin}</dd>
+              </div>
+              <div className="rounded-lg bg-accent-soft px-3 py-2">
+                <dt className="text-xs font-medium text-accent">Covered</dt>
+                <dd className="text-xl font-semibold text-accent">{summary.covered}</dd>
+              </div>
+              <div className="rounded-lg bg-surface-muted px-3 py-2">
+                <dt className="text-xs font-medium text-muted">Critical duties</dt>
+                <dd className="text-xl font-semibold">{summary.tasks}</dd>
+              </div>
+            </dl>
+
+            <p className="mt-3 text-xs leading-5 text-muted">
+              A duty&apos;s bus factor is 1 plus the number of teammates who passed its shadow check.
+              The team&apos;s bus factor is the lowest of its duties. A duty is covered at {summary.goal}{" "}
+              verified people.
+            </p>
+          </section>
+
+          <section aria-label="Single points of failure" className="mt-6">
+            <h2 className="text-base font-semibold tracking-tight">Single points of failure</h2>
+            {singlePoints.length === 0 ? (
+              <p className="mt-2 rounded-xl border border-border bg-accent-soft px-4 py-3 text-sm text-accent">
+                No single points of failure. Every duty has at least two people who can do it.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-1.5">
+                {singlePoints.map((task) => (
+                  <li
+                    key={task.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                  >
+                    <span className="font-medium">{task.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                      <span>Only {task.owner_name} can do it</span>
+                      <span>
+                        Bus factor {task.bus_factor} of {summary.goal}
+                      </span>
+                      <span>{riskLabel(task.bus_factor, summary.goal)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-label="Risk heatmap" className="mt-6">
+            <h2 className="text-base font-semibold tracking-tight">Risk heatmap</h2>
+            <p className="mb-2 mt-1 text-sm text-muted">
+              Who can do what. A cell turns green only when that teammate passes the duty&apos;s
+              shadow check.
+            </p>
+            <Heatmap rows={radar.heatmap} members={members} summary={summary} />
+          </section>
+
+          <section aria-label="Cross-training plan" className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold tracking-tight">Cross-training plan</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={exportPlan}
+                  className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong"
+                >
+                  Export plan (.md)
+                </button>
+                <button
+                  type="button"
+                  onClick={copyPlan}
+                  className="rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted"
+                >
+                  Copy plan
+                </button>
+              </div>
+            </div>
+            <p className="mt-1 text-sm text-muted">
+              The next teammate to ask for each duty that is not covered yet, least cross-trained
+              first. Export downloads the plan as Markdown; the join code is never included.
+            </p>
+            {planNote && (
+              <p role="status" className="mt-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">
+                {planNote}
+              </p>
+            )}
+            {plan.length === 0 ? (
+              <p className="mt-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm text-muted">
+                Every duty has reached {summary.goal} verified people. Nothing to cross-train right
+                now.
+              </p>
+            ) : (
+              <ol className="mt-2 space-y-2">
+                {plan.map((item) => (
+                  <li key={item.taskId} className="rounded-xl border border-border bg-surface px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium">{item.title}</p>
+                      <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                        <span>
+                          Bus factor {item.busFactor} of {item.goal}
+                        </span>
+                        <span>
+                          Needs {plural(item.needed, "more verified peer", "more verified peers")}
+                        </span>
+                      </span>
+                    </div>
+                    {item.inProgress.length > 0 && (
+                      <p className="mt-1 text-sm text-warn">
+                        In progress: {item.inProgress.join(", ")} — shadow check waiting for review.
+                      </p>
+                    )}
+                    {item.suggested.length > 0 && (
+                      <p className="mt-1 text-sm leading-6">
+                        Ask{" "}
+                        {item.suggested
+                          .map(
+                            (peer) =>
+                              `${peer.name} (verified on ${plural(peer.verifiedTasks, "duty", "duties")})`,
+                          )
+                          .join(", ")}{" "}
+                        to pass the shadow check.
+                      </p>
+                    )}
+                    {item.suggested.length === 0 && item.inProgress.length === 0 && (
+                      <p className="mt-1 text-sm leading-6 text-muted">
+                        No other teammate is free to ask yet. Share the join code with a teammate.
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section aria-label="Critical duties" className="mt-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold tracking-tight">
+                Critical duties ({tasks.length})
+              </h2>
+              {!showAdd && (
+                <button
+                  type="button"
+                  onClick={() => setShowAdd(true)}
+                  className="rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted"
+                >
+                  Add a critical duty
+                </button>
+              )}
+            </div>
+
+            {showAdd && (
+              <div className="mt-2">
+                <AddTaskForm onAdd={onAddTask} />
+                <button
+                  type="button"
+                  onClick={() => setShowAdd(false)}
+                  className="mt-2 text-sm font-medium text-muted underline underline-offset-4"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+
+            <div className="mt-3 space-y-4">
+              {tasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  viewer={user}
+                  isTeamOwner={viewer.is_owner}
+                  goal={summary.goal}
+                  onSaveCheck={onSaveCheck}
+                  onUpdateCheck={onUpdateCheck}
+                  onSubmitAttempt={onSubmitAttempt}
+                  onReview={onReview}
+                />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
     </main>
   );
 }

@@ -1,10 +1,4 @@
-import type {
-  AttemptResult,
-  CellState,
-  RadarData,
-  RiskLevel,
-  TeamSummary,
-} from "./types";
+import type { AttemptResult, CellState, RadarData, RiskLevel } from "./types";
 
 // The demo account is public by design: these values are inlined in the
 // browser bundle so the "Try the demo" button can sign in without a password.
@@ -57,15 +51,6 @@ export function attemptLabel(result: AttemptResult): string {
 
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
-}
-
-export function summaryLine(summary: TeamSummary): string {
-  if (summary.tasks === 0) return "No critical duties mapped yet";
-  const parts = [`Bus factor ${summary.bus_factor}`, `${summary.coverage_percent}% coverage`];
-  if (summary.at_risk > 0) parts.push(plural(summary.at_risk, "single point of failure", "single points of failure"));
-  if (summary.thin > 0) parts.push(`${plural(summary.thin, "task", "tasks")} thin`);
-  if (summary.at_risk === 0 && summary.thin === 0) parts.push("every task covered");
-  return parts.join(" · ");
 }
 
 export type PlanPeer = {

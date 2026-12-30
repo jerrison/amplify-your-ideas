@@ -171,12 +171,31 @@ as $$
   )
 $$;
 
+-- Returns the join code only when the caller owns the team, so the select
+-- grant on teams can leave join_code out and a member's direct select of it is
+-- refused. my_radar() and team_radar() run as the caller and read the code
+-- through this helper.
+
+create function private.team_join_code(p_team_id bigint) returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select t.join_code
+  from public.teams t
+  where t.id = p_team_id
+    and t.owner_id = (select auth.uid())
+$$;
+
 revoke all on function private.my_team_ids() from public, anon;
 revoke all on function private.is_team_owner(bigint) from public, anon;
 revoke all on function private.is_task_claimant(bigint) from public, anon;
+revoke all on function private.team_join_code(bigint) from public, anon;
 grant execute on function private.my_team_ids() to authenticated;
 grant execute on function private.is_team_owner(bigint) to authenticated;
 grant execute on function private.is_task_claimant(bigint) to authenticated;
+grant execute on function private.team_join_code(bigint) to authenticated;
 
 -- teams: members read their teams; only the owner updates name or description
 -- or deletes the team. No insert grant: a team is created only by create_team.
@@ -194,7 +213,11 @@ create policy "teams_delete_owner" on public.teams
   for delete to authenticated
   using (private.is_team_owner(id));
 
-grant select, delete on public.teams to authenticated;
+-- The select grant leaves join_code out: the code is the team's invite
+-- secret, and a member's direct select of it is refused. The owner reads it
+-- through private.team_join_code() from my_radar() and team_radar().
+grant select (id, owner_id, name, description, created_at) on public.teams to authenticated;
+grant delete on public.teams to authenticated;
 grant update (name, description) on public.teams to authenticated;
 
 -- team_members: members see who is on their team. Membership rows are written
@@ -510,7 +533,8 @@ grant execute on function public.create_team(text, text) to authenticated;
 grant execute on function public.join_team(text) to authenticated;
 
 -- public.my_radar: the caller's teams, each with its live summary. The join
--- code is returned only to the team owner. Runs as the caller, so RLS applies.
+-- code comes from private.team_join_code(), which answers only for the owner.
+-- Runs as the caller, so RLS applies.
 
 create function public.my_radar()
 returns jsonb
@@ -532,7 +556,7 @@ begin
         'name', t.name,
         'description', t.description,
         'owner_id', t.owner_id,
-        'join_code', case when t.owner_id = v_uid then t.join_code else null end,
+        'join_code', private.team_join_code(t.id),
         'created_at', t.created_at
       ),
       'role', m.role,
@@ -559,7 +583,11 @@ set search_path = ''
 as $$
 declare
   v_uid text := (select auth.uid());
-  v_team public.teams%rowtype;
+  v_team_id bigint;
+  v_team_name text;
+  v_team_description text;
+  v_team_owner_id text;
+  v_team_created_at timestamptz;
   v_members jsonb;
   v_tasks jsonb;
   v_heatmap jsonb;
@@ -568,7 +596,9 @@ begin
     raise exception 'Sign in to view a team radar.' using errcode = '28000';
   end if;
 
-  select * into v_team
+  -- Named columns only: join_code is not in the select grant on teams.
+  select t.id, t.name, t.description, t.owner_id, t.created_at
+  into v_team_id, v_team_name, v_team_description, v_team_owner_id, v_team_created_at
   from public.teams t
   where t.id = p_team_id
     and t.id in (select private.my_team_ids());
@@ -693,16 +723,16 @@ begin
 
   return jsonb_build_object(
     'team', jsonb_build_object(
-      'id', v_team.id,
-      'name', v_team.name,
-      'description', v_team.description,
-      'owner_id', v_team.owner_id,
-      'join_code', case when v_team.owner_id = v_uid then v_team.join_code else null end,
-      'created_at', v_team.created_at
+      'id', v_team_id,
+      'name', v_team_name,
+      'description', v_team_description,
+      'owner_id', v_team_owner_id,
+      'join_code', private.team_join_code(v_team_id),
+      'created_at', v_team_created_at
     ),
     'viewer', jsonb_build_object(
       'user_id', v_uid,
-      'is_owner', v_team.owner_id = v_uid
+      'is_owner', v_team_owner_id = v_uid
     ),
     'members', v_members,
     'summary', private.team_summary(p_team_id),
@@ -748,9 +778,47 @@ begin
 end;
 $$;
 
+-- public.release_ai_draft: gives back the caller's newest reservation when the
+-- drafting route could not reach the model, so a transient model error does not
+-- spend one of the ten daily drafts. It deletes at most one of the caller's own
+-- rows and returns false when the caller has none.
+
+create function public.release_ai_draft()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid text := (select auth.uid());
+  v_id bigint;
+begin
+  if v_uid is null then
+    raise exception 'Sign in before drafting questions.' using errcode = '28000';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_uid, 0));
+
+  select d.id into v_id
+  from public.ai_drafts d
+  where d.user_id = v_uid
+  order by d.created_at desc, d.id desc
+  limit 1;
+
+  if v_id is null then
+    return false;
+  end if;
+
+  delete from public.ai_drafts d where d.id = v_id and d.user_id = v_uid;
+  return true;
+end;
+$$;
+
 revoke all on function public.my_radar() from public, anon;
 revoke all on function public.team_radar(bigint) from public, anon;
 revoke all on function public.claim_ai_draft() from public, anon;
+revoke all on function public.release_ai_draft() from public, anon;
 grant execute on function public.my_radar() to authenticated;
 grant execute on function public.team_radar(bigint) to authenticated;
 grant execute on function public.claim_ai_draft() to authenticated;
+grant execute on function public.release_ai_draft() to authenticated;

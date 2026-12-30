@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { plural, summaryLine } from "@/lib/radar";
+import { plural } from "@/lib/radar";
 import type { RadarTeamCard, SessionUser } from "@/lib/types";
 
 type MutationResult = { error: string | null; id: number | null };
@@ -156,7 +156,7 @@ function JoinTeamForm({ onJoin, onOpen }: { onJoin: Props["onJoin"]; onOpen: Pro
       <button
         type="submit"
         disabled={busy}
-        className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
+        className="rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted disabled:opacity-60"
       >
         {busy ? "Joining…" : "Join team"}
       </button>
@@ -164,8 +164,14 @@ function JoinTeamForm({ onJoin, onOpen }: { onJoin: Props["onJoin"]; onOpen: Pro
   );
 }
 
+const QUIET_BUTTON =
+  "rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted";
+
 export default function Dashboard({ user, teams, onOpen, onCreate, onJoin }: Props) {
   const firstName = user.name.split(/\s+/)[0] || user.name;
+  // With teams already on the dashboard, the two forms are occasional work and
+  // stay folded behind one button each; an empty dashboard shows them both.
+  const [openForm, setOpenForm] = useState<"create" | "join" | null>(null);
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
@@ -229,7 +235,6 @@ export default function Dashboard({ user, teams, onOpen, onCreate, onJoin }: Pro
                       style={{ width: `${summary.coverage_percent}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 text-xs text-muted">{summaryLine(summary)}</p>
                 </div>
 
                 <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -248,9 +253,9 @@ export default function Dashboard({ user, teams, onOpen, onCreate, onJoin }: Pro
                 </dl>
 
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-xs text-muted">
-                    {plural(summary.tasks, "critical duty", "critical duties")} ·{" "}
-                    {plural(summary.members, "member", "members")}
+                  <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                    <span>{plural(summary.tasks, "critical duty", "critical duties")}</span>
+                    <span>{plural(summary.members, "member", "members")}</span>
                   </span>
                   {team.join_code && (
                     <span className="font-mono text-xs font-semibold tracking-widest">
@@ -272,9 +277,56 @@ export default function Dashboard({ user, teams, onOpen, onCreate, onJoin }: Pro
         )}
       </section>
 
-      <section aria-label="Start or join a team" className="mt-6 grid gap-4 sm:grid-cols-2">
-        <CreateTeamForm onCreate={onCreate} onOpen={onOpen} />
-        <JoinTeamForm onJoin={onJoin} onOpen={onOpen} />
+      <section aria-label="Start or join a team" className="mt-6">
+        {teams.length === 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CreateTeamForm onCreate={onCreate} onOpen={onOpen} />
+            <JoinTeamForm onJoin={onJoin} onOpen={onOpen} />
+          </div>
+        ) : (
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOpenForm(openForm === "create" ? null : "create")}
+                className={QUIET_BUTTON}
+              >
+                Start a team
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpenForm(openForm === "join" ? null : "join")}
+                className={QUIET_BUTTON}
+              >
+                Join a team
+              </button>
+            </div>
+            {openForm === "create" && (
+              <div className="mt-2">
+                <CreateTeamForm onCreate={onCreate} onOpen={onOpen} />
+                <button
+                  type="button"
+                  onClick={() => setOpenForm(null)}
+                  className="mt-2 text-sm font-medium text-muted underline underline-offset-4"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+            {openForm === "join" && (
+              <div className="mt-2">
+                <JoinTeamForm onJoin={onJoin} onOpen={onOpen} />
+                <button
+                  type="button"
+                  onClick={() => setOpenForm(null)}
+                  className="mt-2 text-sm font-medium text-muted underline underline-offset-4"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </section>
     </main>
   );

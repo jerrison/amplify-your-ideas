@@ -152,7 +152,7 @@ export default function AuthPanel({ onAuthenticated }: Props) {
               type="button"
               onClick={tryDemo}
               disabled={demoBusy || busy}
-              className="mt-3 w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
+              className="mt-3 w-full rounded-lg bg-surface px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted disabled:opacity-60"
             >
               {demoBusy ? "Opening the demo…" : "Try the demo"}
             </button>
@@ -215,7 +215,7 @@ export default function AuthPanel({ onAuthenticated }: Props) {
 
           <button
             type="submit"
-            disabled={busy || demoBusy}
+            disabled={busy || demoBusy || !configured}
             className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
             {busy

@@ -336,12 +336,12 @@ function AttemptRow({ attempt, checkQuestions, canReview, onReview }: AttemptRow
             {attempt.result === "failed" && " did not pass"}
             {attempt.result === "pending" && " is waiting for review"}
           </p>
-          <p className="text-xs text-muted">
-            Submitted {formatDate(attempt.created_at)}
-            {attempt.reviewed_by_name && attempt.reviewed_at
-              ? ` · reviewed by ${attempt.reviewed_by_name} on ${formatDate(attempt.reviewed_at)}`
-              : ""}
-          </p>
+          <p className="text-xs text-muted">Submitted {formatDate(attempt.created_at)}</p>
+          {attempt.reviewed_by_name && attempt.reviewed_at && (
+            <p className="text-xs text-muted">
+              Reviewed by {attempt.reviewed_by_name} on {formatDate(attempt.reviewed_at)}
+            </p>
+          )}
         </div>
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-medium ${RESULT_BADGE[attempt.result]}`}
@@ -425,10 +425,6 @@ export default function TaskCard({
   const ownFailedAttempt =
     task.attempts.find((attempt) => attempt.peer_id === viewer.id && attempt.result === "failed") ??
     null;
-  const pendingPeers = task.attempts
-    .filter((attempt) => attempt.result === "pending")
-    .map((attempt) => attempt.peer_name);
-
   return (
     <article className="rounded-xl border border-border bg-surface">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
@@ -440,18 +436,19 @@ export default function TaskCard({
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${RISK_BADGE[level]}`}
+          className={`inline-flex shrink-0 flex-wrap items-center gap-x-2 rounded-full px-2.5 py-1 text-xs font-medium ${RISK_BADGE[level]}`}
         >
-          Bus factor {task.bus_factor} of {goal} · {riskLabel(task.bus_factor, goal)}
+          <span>
+            Bus factor {task.bus_factor} of {goal}
+          </span>
+          <span>{riskLabel(task.bus_factor, goal)}</span>
         </span>
       </header>
 
       <div className="space-y-4 px-4 py-4">
         {task.notes.trim() && (
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              How it is done today
-            </p>
+            <p className="text-xs font-semibold text-muted">How it is done today</p>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-6">{task.notes}</p>
           </div>
         )}
@@ -614,10 +611,7 @@ export default function TaskCard({
 
         {check && task.attempts.length > 0 && (
           <section aria-label="Attempts" className="border-t border-border pt-4">
-            <h4 className="text-sm font-semibold">
-              Attempts ({task.attempts.length})
-              {pendingPeers.length > 0 ? ` · waiting for review: ${pendingPeers.join(", ")}` : ""}
-            </h4>
+            <h4 className="text-sm font-semibold">Attempts ({task.attempts.length})</h4>
             <ul className="mt-2 space-y-2">
               {task.attempts.map((attempt) => {
                 const canReview =
