@@ -68,11 +68,11 @@ aws amplifygen3 local backend user delete --email <email> --yes
 Deploy (the default environment is `preview`):
 
 ```bash
-aws amplifygen3 deploy --region us-east-1
-aws amplifygen3 deploy -e production --region us-east-1
+aws amplifygen3 deploy --region us-east-2
+aws amplifygen3 deploy -e production --region us-east-2
 ```
 
-Pass `--region us-east-1` so the commands reach the app's region; the CLI's configured region can differ. A deployment injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` into the Next.js build, applies the migrations, and sends the `backend.auth` settings from `amplify.jsonc`. No `.env` file is needed.
+Pass `--region us-east-2` so the commands reach the app's region; the CLI's configured region can differ. A deployment injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` into the Next.js build, applies the migrations, and sends the `backend.auth` settings from `amplify.jsonc`. No `.env` file is needed.
 
 ## Demo path
 
@@ -89,9 +89,9 @@ The demo is a seeded property-management team, opened with one button and no pas
      --email jordan@busfactor.example --name "Jordan Lee" --email-verified
    ```
 
-   (For a deployed environment use `aws amplifygen3 backend user create --env preview --region us-east-1 ...`.)
+   (For a deployed environment use `aws amplifygen3 backend user create --env preview --region us-east-2 ...`.)
 
-2. Run the seed: `aws amplifygen3 local backend seed` (or `aws amplifygen3 backend seed --env preview --region us-east-1`). `seed.sql` creates the team **Riverside Property Management** with three duties: one passed shadow check (Maya, so that duty is at bus factor 2 of 3), one attempt waiting for review (Jordan), and one duty with no check yet. Re-running the seed adds nothing twice.
+2. Run the seed: `aws amplifygen3 local backend seed` (or `aws amplifygen3 backend seed --env preview --region us-east-2`). `seed.sql` creates the team **Riverside Property Management** with three duties: one passed shadow check (Maya, so that duty is at bus factor 2 of 3), one attempt waiting for review (Jordan), and one duty with no check yet. Re-running the seed adds nothing twice.
 
 3. Give the dev server or the build the demo account's email and password, then restart it or redeploy:
 
@@ -116,7 +116,7 @@ The drafting button is optional: the shadow-check mechanic works with hand-writt
   ```bash
   aws amplifygen3 integration connect bedrock --name question_draft --app amplify-your-ideas \
     --env preview --env production \
-    --arn arn:aws:bedrock:us-east-1:<account>:inference-profile/<profile-id>
+    --arn arn:aws:bedrock:us-east-2:<account>:inference-profile/<profile-id>
   ```
 
   The integration injects `BEDROCK_REGION` and `BEDROCK_MODEL_ID` into the server environment and grants the app's role permission to invoke that model. Redeploy after connecting. The Bedrock call is billed per use by AWS; the per-user budget RPC bounds how many calls a signed-in user can trigger.
@@ -156,10 +156,10 @@ Test the policies as a team owner, a member, a signed-in non-member and signed o
 **$0 a month on the Amplify Basic plan.** The app uses the free-tier hosting, the managed backend database and email/password auth; there are no paid add-ons, custom domains or extra AWS resources. An idle backend **pauses after 7 days without traffic**. A paused backend keeps its data but serves no requests until it is resumed; run:
 
 ```bash
-aws amplifygen3 backend resume --region us-east-1
+aws amplifygen3 backend resume --region us-east-2
 ```
 
-to resume it before a demo. Resume runs in the background; `aws amplifygen3 app get --app amplify-your-ideas --region us-east-1 --output json` shows the backend `READY` again when it finishes.
+to resume it before a demo. Resume runs in the background; `aws amplifygen3 app get --app amplify-your-ideas --region us-east-2 --output json` shows the backend `READY` again when it finishes.
 
 The optional Bedrock drafting is the one part that can cost money: Bedrock bills per token and is not part of the free tier. Leave the integration unconnected to keep the run at $0; if you connect it, the per-user budget RPC limits each signed-in user to 10 drafts per 24 hours.
 

@@ -48,7 +48,9 @@ gh api --paginate 'repos/{owner}/{repo}/pulls/<number>/comments' --jq '.[] | [.i
 # Reply in a comment's thread
 gh api 'repos/{owner}/{repo}/pulls/<number>/comments/<comment id>/replies' -f body='…'
 
-# Resolve its thread: the first command lists thread id, resolved or not, and comment id
-gh api graphql -F o='{owner}' -F r='{repo}' -F n=<number> -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:50){nodes{id isResolved comments(first:1){nodes{databaseId}}}}}}}' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | [.id, .isResolved, .comments.nodes[0].databaseId] | @tsv'
+# List a page of review threads: thread id, resolved or not, first comment id, and next-page state
+gh api graphql -F o='{owner}' -F r='{repo}' -F n=<number> -f query='query($o:String!,$r:String!,$n:Int!,$cursor:String){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100,after:$cursor){nodes{id isResolved comments(first:1){nodes{databaseId}}} pageInfo{hasNextPage endCursor}}}}}' --jq '.data.repository.pullRequest.reviewThreads | {threads: [.nodes[] | [.id, .isResolved, .comments.nodes[0].databaseId] | @tsv], pageInfo}'
+# If pageInfo.hasNextPage is true, repeat with -F cursor='<endCursor>' until every page is read
+# Resolve a thread by its id
 gh api graphql -f t=<thread id> -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}'
 ```
