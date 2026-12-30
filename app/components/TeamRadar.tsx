@@ -301,7 +301,7 @@ export default function TeamRadar({
                     <div
                       className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
                       role="img"
-                      aria-label={`${summary.coverage_percent}% coverage toward ${summary.goal} verified people per duty`}
+                      aria-label={`${summary.coverage_percent}% coverage toward ${summary.goal}, counting a passed deputy`}
                     >
                       <div
                         className="h-full rounded-full bg-accent transition-[width] duration-300"
@@ -335,9 +335,9 @@ export default function TeamRadar({
             )}
 
             <p className="mt-3 text-xs leading-5 text-muted">
-              A duty&apos;s bus factor is 1 plus the number of teammates who passed its shadow check.
-              The team&apos;s bus factor is the lowest of its duties. A duty is covered at {summary.goal}{" "}
-              verified people.
+              A duty&apos;s bus factor is 1 plus the teammates who passed its shadow check, plus 1 when a
+              deputy&apos;s answers were passed. The team&apos;s bus factor is the lowest of its duties. A duty
+              is covered at {summary.goal}, counting passed peers and at most one deputy.
             </p>
           </section>
 
@@ -364,7 +364,7 @@ export default function TeamRadar({
             <h2 className="text-base font-semibold tracking-tight">Single points of failure</h2>
             {singlePoints.length === 0 ? (
               <p className="mt-2 rounded-xl border border-border bg-accent-soft px-4 py-3 text-sm text-accent">
-                No single points of failure. Every duty has at least two people who can do it.
+                No single points of failure. Every duty has a passed peer or a passed deputy besides its claimant.
               </p>
             ) : (
               <ul className="mt-2 space-y-1.5">
@@ -390,8 +390,8 @@ export default function TeamRadar({
           <section aria-label="Risk heatmap" className="mt-6">
             <h2 className="text-base font-semibold tracking-tight">Risk heatmap</h2>
             <p className="mb-2 mt-1 text-sm text-muted">
-              Who can do what. A cell turns green only when that teammate passes the duty&apos;s
-              shadow check.
+              Who can do what. A member cell turns green only when that teammate passes the shadow
+              check. The Deputy column turns green when a deputy&apos;s answers were passed.
             </p>
             <Heatmap rows={radar.heatmap} members={members} summary={summary} />
           </section>
@@ -427,8 +427,8 @@ export default function TeamRadar({
             )}
             {plan.length === 0 ? (
               <p className="mt-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm text-muted">
-                Every duty has reached {summary.goal} verified people. Nothing to cross-train right
-                now.
+                Every duty has reached {summary.goal}, counting passed peers and at most one deputy.
+                Nothing to cross-train right now.
               </p>
             ) : (
               <ol className="mt-2 space-y-2">
@@ -441,7 +441,7 @@ export default function TeamRadar({
                           Bus factor {item.busFactor} of {item.goal}
                         </span>
                         <span>
-                          Needs {plural(item.needed, "more verified peer", "more verified peers")}
+                          Needs {plural(item.needed, "more passed peer or deputy", "more passed peers or a deputy")}
                         </span>
                       </span>
                     </div>
