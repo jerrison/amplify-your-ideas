@@ -33,8 +33,8 @@ The app runs for **$0 a month on the Amplify Basic plan**: free-tier hosting, th
 
 ## Links
 
-- Live app: `[LIVE APP URL — added after the production deploy]`
-- Public repo: `[PUBLIC REPO URL — added when the repository goes public]`
-- Demo video: `[VIDEO URL — added when the video is published]`
+- Live app: https://amplify-your-ideas.amplify.app
+- Public repo: https://github.com/jerrison/amplify-your-ideas
+- Demo video: https://youtu.be/tOy57N_hFfc
 
 *Built for the Amplify Your Ideas hackathon on AWS Builder Center.*

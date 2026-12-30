@@ -2,6 +2,15 @@
 
 Source: the hackathon pages read and recorded in SCR-5 ("That app idea you keep coming back to could win $15,000", the Amplify Your Ideas hackathon page, and the competition's Terms and Conditions). Entry: **Bus Factor Radar**, category tag `#workplace-efficiency`. Submission deadline: **January 15, 2027, 11:59 PM PST**.
 
+## Live links
+
+- **Live app:** https://amplify-your-ideas.amplify.app
+- **Public repo:** https://github.com/jerrison/amplify-your-ideas (MIT license)
+- **Demo video:** https://youtu.be/tOy57N_hFfc
+- **Article:** https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do
+- **Hackathon project draft (the submission form):** https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe
+- **Agent Toolkit proof:** https://github.com/jerrison/amplify-your-ideas/blob/main/docs/submission/skill-proof.txt
+
 ## Eligibility — confirmed by the entrant (December 30, 2026)
 
 The entrant confirmed on December 30, 2026 that they meet the entrant rules:
@@ -16,45 +25,45 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 
 | # | Item | State |
 |---|------|-------|
-| 1 | **Live app URL** | Not yet — production deploy pending. Planned: the URL printed by `aws amplifygen3 deploy -e production --region us-east-1` (an `*.amplify.app` URL). No URL invented here. |
-| 2 | **Agent Toolkit proof** | Captured — `docs/submission/skill-proof.txt` holds the output of `aws agent-toolkit list-installed-skills` showing the `aws-amplify` skill installed. |
-| 3 | **Public repo link** | Planned — `https://github.com/jerrison/amplify-your-ideas` exists with the merged app, README and MIT license; it goes public before submission (see "Public repo rules"). |
-| 4 | **Video link** | Not yet — video to be recorded from `docs/submission/video-script.md` and published on YouTube. |
-| 5 | **Article link** | Not yet — the article is written in `docs/submission/article.md` and will be published as a Builder Center project. |
-| 6 | **One category tag** | Chosen — `#workplace-efficiency` (Workplace efficiency, matching the built app). |
+| 1 | **Live app URL** | Done — https://amplify-your-ideas.amplify.app answers HTTP 200. Deployed on AWS Amplify (Basic plan, backend in us-east-2, from `main` at 2897c42). |
+| 2 | **Agent Toolkit proof** | Done — `docs/submission/skill-proof.txt` holds the output of `aws agent-toolkit list-installed-skills` showing the `aws-amplify` skill installed; it is in the public repo at https://github.com/jerrison/amplify-your-ideas/blob/main/docs/submission/skill-proof.txt and linked from the project body. |
+| 3 | **Public repo link** | Done — https://github.com/jerrison/amplify-your-ideas is public, default branch `main`, MIT license, with the app and a README. |
+| 4 | **Video link** | Done — https://youtu.be/tOy57N_hFfc is public on YouTube: 89.9 seconds, 1280x720, the screen capture looped under the full male-voice voiceover; title "Bus Factor Radar — find the tasks only one person can do"; description starts with `#AWSAmplifyCompetition`; the voiceover speaks "This is Bus Factor Radar, my entry for the Amplify Your Ideas competition." |
+| 5 | **Article link** | Done — https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do is published on AWS Builder Center (845 words), tagged `workplace-efficiency` and `aws-amplify`, with the live app, public repo and video links. |
+| 6 | **One category tag** | Done — `#workplace-efficiency` is the article's category tag and one of the hackathon project's tags (`workplace-efficiency`, `aws-amplify`). |
 
 ## Ship gate (pass/fail)
 
-- [ ] The app **is live on a public URL at submission time**. An app that is not live fails the gate regardless of everything else. Pending: production deploy.
+- [x] The app **is live on a public URL at submission time** — https://amplify-your-ideas.amplify.app answers HTTP 200. An app that is not live fails the gate regardless of everything else.
 
 ## Public repo rules
 
-- [ ] Repository is **public** at submission.
-- [ ] Repository is under an **approved OSI open source license** — MIT is in the repo (`LICENSE`).
-- [ ] Repository holds the app and a README. (Done on main; the public flip is its own step.)
+- [x] Repository is **public** at submission.
+- [x] Repository is under an **approved OSI open source license** — MIT is in the repo (`LICENSE`).
+- [x] Repository holds the app and a README.
 
 ## Original work
 
-- [ ] The app is **original and not published before** the hackathon. (Bus Factor Radar was built for this competition on this repo's scaffold.)
+- [x] The app is **original and not published before** the hackathon. (Bus Factor Radar was built for this competition on this repo's scaffold.)
 
 ## Video rules
 
-- [ ] Hosted **publicly on YouTube, Vimeo, Facebook Video or Youku** (plan: YouTube).
-- [ ] **Under 3 minutes**.
-- [ ] Includes a **spoken mention of the Amplify Your Ideas competition** (shot 1 of `video-script.md`).
-- [ ] Description **starts with `#AWSAmplifyCompetition`** (paste-ready text at the top of `video-script.md`).
+- [x] Hosted **publicly on YouTube** — https://youtu.be/tOy57N_hFfc.
+- [x] **Under 3 minutes** — 89.9 seconds.
+- [x] Includes a **spoken mention of the Amplify Your Ideas competition** — shot 1 of `video-script.md`; a whisper transcript of the voiceover confirms "This is Bus Factor Radar, my entry for the Amplify Your Ideas competition."
+- [x] Description **starts with `#AWSAmplifyCompetition`** (paste-ready text at the top of `video-script.md`).
 
 ## Article rules (Builder Center project)
 
-- [ ] At least **500 words** (the draft is 845).
-- [ ] Covers the **problem**.
-- [ ] Covers the **"aha" moment**.
-- [ ] Includes a **tip**.
-- [ ] Includes **lessons learned**.
-- [ ] States the **run cost**: $0 a month on the Amplify Basic plan; the backend pauses after 7 days idle (resume with `aws amplifygen3 backend resume`); Bedrock use would be billed separately and is left unconnected.
-- [ ] Names the **category tag** (`#workplace-efficiency`).
-- [ ] Links the **live app**, the **public repo** and the **video** (placeholders in the draft; filled only with real URLs at publish time).
-- [ ] Published as a **Builder Center project** before submission.
+- [x] At least **500 words** (the article is 845).
+- [x] Covers the **problem**.
+- [x] Covers the **"aha" moment**.
+- [x] Includes a **tip**.
+- [x] Includes **lessons learned**.
+- [x] States the **run cost**: $0 a month on the Amplify Basic plan; the backend pauses after 7 days idle (resume with `aws amplifygen3 backend resume`); Bedrock use would be billed separately and is left unconnected.
+- [x] Names the **category tag** (`#workplace-efficiency`).
+- [x] Links the **live app**, the **public repo** and the **video** (all real URLs).
+- [x] Published on **AWS Builder Center** — https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do.
 
 ## Judging (context, not an action)
 
@@ -64,10 +73,9 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 
 ## Steps left before submission
 
-1. Merge this submission pack to main.
-2. Deploy the preview app and test it live (`aws amplifygen3 deploy --region us-east-1`).
-3. Deploy production and confirm the public URL answers (`aws amplifygen3 deploy -e production --region us-east-1`) — clears the ship gate and fills item 1.
-4. Make the GitHub repository public — clears item 3.
-5. Record the demo voiceover and screen capture, combine, publish on YouTube with the description above — clears item 4.
-6. Publish the article as a Builder Center project with the real links — clears item 5.
-7. Captain: fill and press the final **Submit** on Builder Center before January 15, 2027, 11:59 PM PST — no crewmate presses Submit.
+Done by the crew: production deploy and live check; public repo; voiceover, combined demo video and public YouTube upload; Builder Center article published; the hackathon project draft filled with the title, description, body, links, tags and the `#workplace-efficiency` category tag; this checklist.
+
+Left for the captain:
+
+1. **Press Publish on the Builder Center project** (the final Submit): https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe — the draft is saved with all six items and the category tag; the final Submit is the captain's step and is not pressed by a crewmate. Deadline: January 15, 2027, 11:59 PM PST.
+2. Optional cleanup on YouTube: the earlier uploads of the same demo (the previous public upload `zQ46Op-MyAo` and the private duplicate `QNM1dBmzFts`) are still on the channel; the upload scope used here cannot delete or unlist videos, so remove them in YouTube Studio if wanted.
