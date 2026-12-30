@@ -8,7 +8,7 @@ Source: the hackathon pages read and recorded in SCR-5 ("That app idea you keep 
 - **Public repo:** https://github.com/jerrison/amplify-your-ideas (MIT license)
 - **Demo video:** https://youtu.be/K90kJA3J6NU
 - **Article:** https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do
-- **Hackathon project draft (the submission form):** https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe
+- **Hackathon project:** https://builder.aws.com/project/3NyMwvsFNgyIX8LOjOewes5mcXe/bus-factor-radar-find-the-tasks-only-one-person-can-do — published on Builder Center on December 30, 2026.
 - **Agent Toolkit proof:** https://github.com/jerrison/amplify-your-ideas/blob/main/docs/submission/skill-proof.txt
 
 ## Eligibility — confirmed by the entrant (December 30, 2026)
@@ -71,13 +71,13 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 - Gates 1–3 and a finalist revision week run on the hackathon page; winners named the week of February 22, 2027.
 - Prizes per category: champion $15,000 and runner-up $5,000, each plus $5,000 in AWS credits.
 
-## Steps left before submission
+## Submission
 
-Done by the crew: production deploy and live check; public repo; voiceover, combined demo video and public YouTube upload; Builder Center article published; the hackathon project draft filled with the title, description, body, links, tags and the `#workplace-efficiency` category tag; this checklist. The crew and the keep-awake automation also own the live-app check: the automation pings the app every 48 hours, and the crew's AWS CLI in us-east-2 reads `Backend.Status` and resumes a paused backend with `aws amplifygen3 backend resume --app amplify-your-ideas --region us-east-2`.
+- [x] **Hackathon project published** on Builder Center on December 30, 2026. Builder Center's final button is Publish; after it was pressed once, the Your project tab showed Bus Factor Radar as Published. Builder Center has no separate Submitted label. Project page: https://builder.aws.com/project/3NyMwvsFNgyIX8LOjOewes5mcXe/bus-factor-radar-find-the-tasks-only-one-person-can-do. Deadline: January 15, 2027, 11:59 PM PST.
 
-Left for the captain:
+Done by the crew: production deploy and live check; public repo; voiceover, combined demo video and public YouTube upload; Builder Center article published; the hackathon project filled and published with the title, description, body, links, tags and the `#workplace-efficiency` category tag; this checklist. The crew and the keep-awake automation also own the live-app check: the automation pings the app every 48 hours, and the crew's AWS CLI in us-east-2 reads `Backend.Status` and resumes a paused backend with `aws amplifygen3 backend resume --app amplify-your-ideas --region us-east-2`.
 
-1. **Press Publish on the Builder Center project** (the final Submit): https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe — the draft holds the current text and video link. Deadline: January 15, 2027, 11:59 PM PST.
+Nothing is left to press before submission.
 
 Later, by the crew, only on the captain's yes:
 
