@@ -181,6 +181,23 @@ check(
   "the export names the lock holder",
   buildCrossTrainingPlan({ ...radar, summary: { ...radar.summary, goal: 3 }, tasks: [openDuty, waitingDuty, lockedDuty, coveredDuty] }).includes("Locked: Maya Patel is on this duty now."),
 );
+const heldOnlyRadar = {
+  ...radar,
+  members: members.slice(0, 2),
+  summary: { tasks: 1, members: 2, goal: 2, bus_factor: 1, at_risk: 1, thin: 0, covered: 0, coverage_percent: 0 },
+  tasks: [task({ id: 7, title: "Reconcile the trust account", owner_id: "dana", owner_name: "Dana Ruiz", bus_factor: 1, lock: locked })],
+};
+const heldOnlyPlan = buildPlan(heldOnlyRadar);
+const heldOnlyMarkdown = buildCrossTrainingPlan(heldOnlyRadar);
+check(
+  "when the lock holder is the only other teammate, the plan names the holder and the export does not advise sharing the join code",
+  heldOnlyPlan.length === 1 &&
+    heldOnlyPlan[0].lockHolder === "Maya Patel" &&
+    heldOnlyPlan[0].suggested.length === 0 &&
+    heldOnlyMarkdown.includes("Locked: Maya Patel is on this duty now.") &&
+    !heldOnlyMarkdown.includes("Share the join code"),
+  heldOnlyMarkdown,
+);
 
 const markdown = buildCrossTrainingPlan(radar);
 check("export opens with the team name", markdown.startsWith("# Cross-training plan: Riverside Property Management\n"));

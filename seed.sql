@@ -6,9 +6,10 @@
 --   aws amplifygen3 backend seed --env production --region us-east-2
 --
 -- Seeds run with no signed-in user, so every owner column is set explicitly.
--- The seed skips with a notice when a demo user is missing. Every time below
--- is counted from the team's sprint start, so re-running restores the rows the
--- seed owns, adds nothing twice, and reads the same "before" and "now".
+-- The seed skips with a notice when a demo user is missing. The sprint, task
+-- and attempt timestamps are counted from the team's sprint start, so
+-- re-running restores the rows the seed owns, adds nothing twice, and reads
+-- the same "before" and "now". The two live locks are stamped with now().
 
 do $$
 declare

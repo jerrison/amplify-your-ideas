@@ -582,6 +582,17 @@ try {
     !claimantRelease.error && claimantRelease.data === true && cReleased.data?.outcome === "owner_released" && cReleased.data?.released_by === a.id && cReleased.data?.released_at !== null,
     errorText(claimantRelease.error) || JSON.stringify(cReleased.data),
   );
+  // task2 is claimed by B, so A releases here as the team owner alone.
+  const cClaimTask2 = await c.backend.rpc("claim_duty", { p_task_id: task2Id });
+  const cTask2LockId = cClaimTask2.data;
+  check("a member claims another member's duty", !cClaimTask2.error && typeof cTask2LockId === "number", errorText(cClaimTask2.error) || JSON.stringify(cClaimTask2.data));
+  const ownerRelease = await a.backend.rpc("release_duty", { p_task_id: task2Id });
+  const ownerReleased = await a.backend.from("duty_locks").select("outcome, released_by, released_at").eq("id", cTask2LockId).single();
+  check(
+    "the team owner who is not the duty's claimant releases a member's lock, recorded as owner_released",
+    !ownerRelease.error && ownerRelease.data === true && ownerReleased.data?.outcome === "owner_released" && ownerReleased.data?.released_by === a.id && ownerReleased.data?.released_at !== null,
+    errorText(ownerRelease.error) || JSON.stringify(ownerReleased.data),
+  );
   const bClaim2 = await b.backend.rpc("claim_duty", { p_task_id: task4Id });
   const bLock2Id = bClaim2.data;
   check("the first member claims the duty again", !bClaim2.error && typeof bLock2Id === "number", errorText(bClaim2.error) || JSON.stringify(bClaim2.data));
@@ -637,9 +648,15 @@ try {
     .single();
   const passed4 = await a.backend
     .from("attempts")
-    .update({ result: "passed", reviewed_by: a.id, reviewed_at: new Date().toISOString() })
+    .update({ result: "passed", reviewed_by: a.id, reviewed_at: "2000-01-01T00:00:00.000Z" })
     .eq("id", attempt4.data?.id)
-    .select("result");
+    .select("result, reviewed_at");
+  const reviewed4At = passed4.data?.[0]?.reviewed_at ? Date.parse(passed4.data[0].reviewed_at) : NaN;
+  check(
+    "a backdated review time from the caller is replaced by the database time",
+    !passed4.error && passed4.data?.[0]?.result === "passed" && Number.isFinite(reviewed4At) && Math.abs(Date.now() - reviewed4At) < 120000,
+    errorText(passed4.error) || JSON.stringify(passed4.data),
+  );
   const passedLock = await a.backend.from("duty_locks").select("outcome, released_by, released_at").eq("id", bLock2Id).single();
   check(
     "a pass releases the live lock as passed, with the reviewer as the releaser",
@@ -649,7 +666,7 @@ try {
   const radarAfterSprintPass = await a.backend.rpc("team_radar", { p_team_id: teamId });
   const afterSprintPass = radarAfterSprintPass.data;
   check(
-    "the pass moves the summary and leaves the sprint's before as it was",
+    "a pass reviewed now moves the summary and leaves the sprint's before as it was",
     !radarAfterSprintPass.error &&
       afterSprintPass?.summary?.at_risk === 0 &&
       afterSprintPass?.summary?.thin === 4 &&
@@ -662,6 +679,37 @@ try {
   );
   const bClaimAfterPass = await b.backend.rpc("claim_duty", { p_task_id: task4Id });
   check("a member who already passed cannot claim the duty", bClaimAfterPass.error?.code === "42501", errorText(bClaimAfterPass.error) || JSON.stringify(bClaimAfterPass.data));
+
+  // A future-dated review time must not hide a pass from today's score.
+  const futureAttempt = await c.backend
+    .from("attempts")
+    .insert({
+      check_id: check4Id,
+      task_id: task4Id,
+      team_id: teamId,
+      answer_1: "The on-call vendor",
+      answer_2: "The ticket",
+      answer_3: "Before the next morning",
+    })
+    .select("id")
+    .single();
+  const futureReview = await a.backend
+    .from("attempts")
+    .update({ result: "passed", reviewed_by: a.id, reviewed_at: "2999-01-01T00:00:00.000Z" })
+    .eq("id", futureAttempt.data?.id)
+    .select("result, reviewed_at");
+  const futureReviewedAt = futureReview.data?.[0]?.reviewed_at ? Date.parse(futureReview.data[0].reviewed_at) : NaN;
+  check(
+    "a future-dated review time from the caller is replaced by the database time",
+    !futureReview.error && futureReview.data?.[0]?.result === "passed" && Number.isFinite(futureReviewedAt) && Math.abs(Date.now() - futureReviewedAt) < 120000,
+    errorText(futureReview.error) || JSON.stringify(futureReview.data),
+  );
+  const radarAfterFuture = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  check(
+    "a pass reviewed now counts today rather than being withheld by a future-dated review time",
+    !radarAfterFuture.error && taskById(radarAfterFuture.data, task4Id)?.bus_factor === 3 && radarAfterFuture.data?.summary?.covered === 1,
+    errorText(radarAfterFuture.error) || JSON.stringify({ busFactor: taskById(radarAfterFuture.data, task4Id)?.bus_factor, summary: radarAfterFuture.data?.summary }),
+  );
 
   // Task and team edits stay with their owners.
   const bEditTask = await b.backend

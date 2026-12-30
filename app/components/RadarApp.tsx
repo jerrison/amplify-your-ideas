@@ -330,12 +330,13 @@ export default function RadarApp() {
     if (!radar || !user) return "Open a team first.";
     try {
       const now = new Date().toISOString();
+      // The database stamps reviewed_at, so a browser clock cannot move a pass
+      // into or out of the sprint baseline.
       const { data: updated, error } = await getBackend()
         .from("attempts")
         .update({
           result,
           reviewed_by: user.id,
-          reviewed_at: now,
           updated_at: now,
         })
         .eq("id", attemptId)

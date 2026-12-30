@@ -152,10 +152,10 @@ begin
 end;
 $$;
 
--- Marking an attempt passed closes the duty's live lock, whoever holds it: the
--- duty is covered by that pass and the next duty is free for someone else.
--- The trigger is security definer because the reviewer has no write grant on
--- duty_locks; it only ever touches the live lock of the passed attempt's duty.
+-- Marking an attempt passed closes the duty's live lock, whoever holds it, so
+-- the next teammate can take the duty. The trigger is security definer because
+-- the reviewer has no write grant on duty_locks; it only ever touches the live
+-- lock of the passed attempt's duty.
 
 create function private.release_lock_on_pass() returns trigger
 language plpgsql
@@ -178,6 +178,29 @@ create trigger attempts_release_lock_on_pass
   for each row
   when (new.result = 'passed' and old.result is distinct from 'passed')
   execute function private.release_lock_on_pass();
+
+-- A review time comes from the database, never from the caller: the sprint
+-- baseline counts a pass from when it was reviewed, so a browser clock could
+-- backdate a pass into the baseline or future-date one out of today's score.
+-- The trigger stamps every signed-in review; the seed runs with no signed-in
+-- user and keeps its historical review times.
+
+create function private.stamp_review_time() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.result in ('passed', 'failed') and (select auth.uid()) is not null then
+    new.reviewed_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger attempts_stamp_review_time
+  before update on public.attempts
+  for each row
+  execute function private.stamp_review_time();
 
 -- public.claim_duty: locks a duty for the caller and returns the lock id, or
 -- null when the duty already has a live lock. The insert, not a lookup, decides
@@ -546,6 +569,7 @@ revoke all on function private.team_sprint_started_at(bigint) from public, anon;
 revoke all on function private.task_bus_factor(bigint, timestamptz) from public, anon;
 revoke all on function private.team_summary(bigint, timestamptz) from public, anon;
 revoke all on function private.release_lock_on_pass() from public, anon;
+revoke all on function private.stamp_review_time() from public, anon;
 grant execute on function private.team_sprint_started_at(bigint) to authenticated;
 grant execute on function private.task_bus_factor(bigint, timestamptz) to authenticated;
 grant execute on function private.team_summary(bigint, timestamptz) to authenticated;

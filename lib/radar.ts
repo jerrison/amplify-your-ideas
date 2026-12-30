@@ -209,7 +209,7 @@ export function buildCrossTrainingPlan(radar: RadarData): string {
           )
           .join(", ")} to pass the shadow check.`,
       );
-    } else if (item.inProgress.length === 0) {
+    } else if (item.inProgress.length === 0 && !item.lockHolder) {
       lines.push("No other teammate is free to ask yet. Share the join code with a teammate.");
     }
     lines.push("");

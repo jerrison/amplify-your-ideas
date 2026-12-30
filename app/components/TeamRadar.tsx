@@ -459,11 +459,14 @@ export default function TeamRadar({
                         to pass the shadow check.
                       </p>
                     )}
-                    {item.suggested.length === 0 && item.inProgress.length === 0 && (
-                      <p className="mt-1 text-sm leading-6 text-muted">
-                        No other teammate is free to ask yet. Share the join code with a teammate.
-                      </p>
-                    )}
+                    {item.suggested.length === 0 &&
+                      item.inProgress.length === 0 &&
+                      !item.lockHolder && (
+                        <p className="mt-1 text-sm leading-6 text-muted">
+                          No other teammate is free to ask yet. Share the join code with a
+                          teammate.
+                        </p>
+                      )}
                   </li>
                 ))}
               </ol>

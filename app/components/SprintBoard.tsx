@@ -75,20 +75,19 @@ function BoardCard({
     }
   };
 
-  let line = `Bus factor ${task.bus_factor} of ${goal}`;
-  if (column === "open") line = `${task.owner_name} · ${line}`;
-  if (column === "locked" && task.lock) {
-    line = `${task.lock.holder_name}${isHolder ? " (you)" : ""} is on this · ${line}`;
-  }
-  if (column === "waiting" && pending) {
-    line = `${pending.peer_name} answered · ${line}`;
-  }
-  if (column === "covered") line = `${task.owner_name} · ${line}`;
+  const lead =
+    column === "locked" && task.lock
+      ? `${task.lock.holder_name}${isHolder ? " (you)" : ""} is on this`
+      : column === "waiting" && pending
+        ? `${pending.peer_name} answered`
+        : task.owner_name;
+  const cover = `Bus factor ${task.bus_factor} of ${goal}`;
 
   return (
     <div className="rounded-lg border border-border bg-surface px-3 py-2.5">
       <p className="text-sm font-medium">{task.title}</p>
-      <p className="mt-0.5 text-xs text-muted">{line}</p>
+      <p className="mt-0.5 text-xs text-muted">{lead}</p>
+      <p className="text-xs text-muted">{cover}</p>
 
       {column === "open" && isClaimant && (
         <p className="mt-1.5 text-xs text-muted">You own this duty.</p>
