@@ -27,6 +27,7 @@ type Props = {
   ) => Promise<string | null>;
   onSubmitAttempt: (task: RadarTask, answers: QuestionSet) => Promise<string | null>;
   onReview: (attemptId: number, result: "passed" | "failed") => Promise<string | null>;
+  onRefresh: () => Promise<void>;
   onClaimDuty: (taskId: number) => Promise<string | null>;
   onReleaseDuty: (taskId: number) => Promise<string | null>;
   onStartSprint: () => Promise<string | null>;
@@ -165,6 +166,7 @@ export default function TeamRadar({
   onUpdateCheck,
   onSubmitAttempt,
   onReview,
+  onRefresh,
   onClaimDuty,
   onReleaseDuty,
   onStartSprint,
@@ -520,6 +522,7 @@ export default function TeamRadar({
                   onUpdateCheck={onUpdateCheck}
                   onSubmitAttempt={onSubmitAttempt}
                   onReview={onReview}
+                  onRefresh={onRefresh}
                 />
               ))}
             </div>

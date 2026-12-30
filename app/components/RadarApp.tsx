@@ -484,6 +484,9 @@ export default function RadarApp() {
             onUpdateCheck={updateCheck}
             onSubmitAttempt={submitAttempt}
             onReview={reviewAttempt}
+            onRefresh={async () => {
+              if (radar) await refreshRadar(radar.team.id);
+            }}
             onClaimDuty={claimDuty}
             onReleaseDuty={releaseDuty}
             onStartSprint={startSprint}

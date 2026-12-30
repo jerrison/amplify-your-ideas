@@ -6,6 +6,8 @@ export type SessionUser = {
 
 export type RiskLevel = "high" | "medium" | "low";
 export type AttemptResult = "pending" | "passed" | "failed";
+export type AttemptKind = "peer" | "deputy";
+export type DeputyState = "passed" | "pending" | "failed" | "none";
 export type CellState = "owner" | "verified" | "pending" | "failed" | "none";
 
 export type TeamSummary = {
@@ -54,7 +56,8 @@ export type ShadowCheck = {
 
 export type Attempt = {
   id: number;
-  peer_id: string;
+  kind: AttemptKind;
+  peer_id: string | null;
   peer_name: string;
   answer_1: string;
   answer_2: string;
@@ -99,6 +102,7 @@ export type HeatmapRow = {
   task_id: number;
   title: string;
   bus_factor: number;
+  deputy: DeputyState;
   cells: HeatmapCell[];
 };
 

@@ -9,7 +9,9 @@ import {
   buildSprintBoard,
   cellLabel,
   claimDutyErrorMessage,
+  deputyColumnLabel,
   describeClaimDutyError,
+  parseDeputyAnswers,
   parseDraftedQuestions,
   riskLabel,
   riskLevel,
@@ -270,6 +272,49 @@ check("a plain three-line answer works", parseDraftedQuestions("Where is the exp
 check("two questions are refused", parseDraftedQuestions("1. Where is the export?\n2. What do you check?") === null);
 check("an empty answer is refused", parseDraftedQuestions("") === null);
 check("long questions are cut to 500 characters", parseDraftedQuestions(`1. ${"a".repeat(600)}\n2. What do you check?\n3. Who gets the email?`)?.[0].length === 500);
+
+// Deputy column labels and answer parser. The counted scope is what the
+// approved plan selected; these labels are the heatmap words, and the parser
+// keeps the required refusal phrase.
+check(
+  "deputy column uses Passed, Waiting, Not passed and Not run",
+  deputyColumnLabel("passed") === "Passed" &&
+    deputyColumnLabel("pending") === "Waiting" &&
+    deputyColumnLabel("failed") === "Not passed" &&
+    deputyColumnLabel("none") === "Not run",
+);
+check(
+  "deputy answers keep Not in the notes and drop numbering",
+  JSON.stringify(
+    parseDeputyAnswers(
+      "1. Export from the property system.\n2. Not in the notes.\n3. Email the owners by the 5th.",
+    ),
+  ) ===
+    JSON.stringify([
+      "Export from the property system.",
+      "Not in the notes",
+      "Email the owners by the 5th.",
+    ]),
+);
+check(
+  "a deputy answer of not in the notes with a period is normalized",
+  parseDeputyAnswers("1. The trust account.\n2. not in the notes.\n3. The broker.")?.[1] === "Not in the notes",
+);
+check("two deputy answers are refused", parseDeputyAnswers("1. The trust account.\n2. The broker.") === null);
+const deputyPending = task({
+  id: 9,
+  bus_factor: 1,
+  attempts: [attempt({ id: 9, kind: "deputy", peer_id: null, peer_name: "Deputy", result: "pending", reviewed_by: null, reviewed_by_name: null, reviewed_at: null })],
+});
+check("a pending deputy puts the duty in waiting for review", sprintColumn(deputyPending, 3) === "waiting");
+check(
+  "a pending deputy does not take a teammate out of the cross-training suggestion",
+  buildPlan({
+    ...radar,
+    tasks: [deputyPending],
+    summary: { ...radar.summary, goal: 3 },
+  }).some((item) => item.suggested.some((peer) => peer.userId === "jordan")),
+);
 
 console.log(
   failures.length === 0
