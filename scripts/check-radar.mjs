@@ -301,6 +301,18 @@ check(
   parseDeputyAnswers("1. The trust account.\n2. not in the notes.\n3. The broker.")?.[1] === "Not in the notes",
 );
 check("two deputy answers are refused", parseDeputyAnswers("1. The trust account.\n2. The broker.") === null);
+check(
+  "a preamble plus two numbered deputy answers is refused",
+  parseDeputyAnswers(
+    "Here are the answers:\n1. Export from the property system.\n2. The trust account.",
+  ) === null,
+);
+check(
+  "an unnumbered deputy reply is kept only when it is exactly three lines",
+  JSON.stringify(parseDeputyAnswers("The property system.\nThe trust account.\nThe broker.")) ===
+    JSON.stringify(["The property system.", "The trust account.", "The broker."]) &&
+    parseDeputyAnswers("The property system.\nThe trust account.\nThe broker.\nAlso the ledger.") === null,
+);
 const deputyPending = task({
   id: 9,
   bus_factor: 1,
