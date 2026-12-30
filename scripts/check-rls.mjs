@@ -26,6 +26,7 @@ const emails = {
   b: `check-rls-b-${stamp}@example.com`,
   c: `check-rls-c-${stamp}@example.com`,
   d: `check-rls-d-${stamp}@example.com`,
+  e: `check-rls-e-${stamp}@example.com`,
 };
 const failures = [];
 
@@ -847,6 +848,65 @@ try {
     taskById(failedRadar.data, task5Id)?.bus_factor === 1 && failedDeputyHeat?.deputy === "failed",
     JSON.stringify({ score: taskById(failedRadar.data, task5Id)?.bus_factor, deputy: failedDeputyHeat?.deputy }),
   );
+  const e = await signUpUser("e", emails.e);
+  const eJoined = await e.backend.rpc("join_team", { code });
+  if (eJoined.error) throw new Error(`race member: ${errorText(eJoined.error)}`);
+  const raceDraftC = await c.backend.rpc("claim_ai_draft");
+  await c.backend.rpc("confirm_ai_draft", { p_id: raceDraftC.data });
+  const raceDraftE = await e.backend.rpc("claim_ai_draft");
+  await e.backend.rpc("confirm_ai_draft", { p_id: raceDraftE.data });
+  const [raceC, raceE] = await Promise.all([
+    c.backend.rpc("record_deputy_attempt", {
+      p_draft_id: raceDraftC.data,
+      p_check_id: check5Id,
+      p_answer_1: "First export",
+      p_answer_2: "First account",
+      p_answer_3: "First silence",
+    }),
+    e.backend.rpc("record_deputy_attempt", {
+      p_draft_id: raceDraftE.data,
+      p_check_id: check5Id,
+      p_answer_1: "Second export",
+      p_answer_2: "Second account",
+      p_answer_3: "Second silence",
+    }),
+  ]);
+  const raceWinner = raceC.error ? raceE : raceC;
+  const raceLoser = raceC.error ? raceC : raceE;
+  const raceStored = await a.backend
+    .from("attempts")
+    .select("answer_1, answer_2, answer_3, result")
+    .eq("id", deputyId);
+  const raceAnswers = raceStored.data?.[0];
+  const raceSet = raceAnswers?.answer_1?.startsWith("First")
+    ? "First"
+    : raceAnswers?.answer_1?.startsWith("Second")
+      ? "Second"
+      : "";
+  check(
+    "one overlapping deputy rerun is stored and the other is refused",
+    !raceWinner.error &&
+      raceWinner.data?.result === "pending" &&
+      raceLoser.error?.code === "WRITE_CONFLICT" &&
+      raceSet !== "" &&
+      raceAnswers?.answer_2?.startsWith(raceSet) &&
+      raceAnswers?.answer_3?.startsWith(raceSet),
+    JSON.stringify({
+      winner: errorText(raceWinner.error) || raceWinner.data?.answer_1,
+      loser: errorText(raceLoser.error) || raceLoser.data?.answer_1,
+      stored: raceAnswers,
+    }),
+  );
+  const failedAgain = await a.backend
+    .from("attempts")
+    .update({ result: "failed", reviewed_by: a.id, reviewed_at: new Date().toISOString() })
+    .eq("id", deputyId)
+    .select("result");
+  check(
+    "the raced deputy is marked not passed again so a later rerun can reopen it",
+    !failedAgain.error && failedAgain.data?.[0]?.result === "failed",
+    errorText(failedAgain.error),
+  );
   const cDraftAgain = await c.backend.rpc("claim_ai_draft");
   await c.backend.rpc("confirm_ai_draft", { p_id: cDraftAgain.data });
   const reopened = await c.backend.rpc("record_deputy_attempt", {
@@ -1010,6 +1070,7 @@ try {
   if (emails.b) console.log(`test user: ${emails.b}`);
   if (emails.c) console.log(`test user: ${emails.c}`);
   if (emails.d) console.log(`test user: ${emails.d}`);
+  if (emails.e) console.log(`test user: ${emails.e}`);
   console.log(
     failures.length === 0
       ? "OK: all row-level security checks passed."
@@ -1021,6 +1082,7 @@ try {
       `  aws amplifygen3 local backend user delete --email ${emails.b} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.c} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.d} --yes\n` +
+      `  aws amplifygen3 local backend user delete --email ${emails.e} --yes\n` +
       "(with a deployed preview backend, use `aws amplifygen3 backend user delete --env preview --region us-east-1 --email <email> --yes`.)",
   );
   process.exitCode = failures.length === 0 ? 0 : 1;
