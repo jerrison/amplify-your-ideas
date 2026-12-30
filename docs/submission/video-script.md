@@ -10,8 +10,8 @@ Recording notes: record the screen at 1280x800 or wider, in the light theme, usi
 ```
 #AWSAmplifyCompetition
 Bus Factor Radar — find the tasks only one person can do, and prove who else can do them.
-Live app: [LIVE APP URL]
-Public repo: [PUBLIC REPO URL]
+Live app: https://amplify-your-ideas.amplify.app
+Public repo: https://github.com/jerrison/amplify-your-ideas
 Built with Next.js and AWS Amplify Gen 3 for the Amplify Your Ideas competition on AWS Builder Center.
 ```
 
@@ -29,9 +29,9 @@ Built with Next.js and AWS Amplify Gen 3 for the Amplify Your Ideas competition 
 
 ## Recording checklist
 
-- [ ] Backend resumed and app answering (`aws amplifygen3 app get ... --output json` shows `READY`).
-- [ ] Demo team seeded (`aws amplifygen3 backend seed`); shot 2's numbers match the seed: one passed check (bus factor 2), one attempt waiting (Jordan), one duty with no check.
-- [ ] Spoken mention of "the Amplify Your Ideas competition" is audible in shot 1.
-- [ ] Total under 3:00 after edits.
-- [ ] Description starts with `#AWSAmplifyCompetition` and carries no invented links — fill `[LIVE APP URL]` and `[PUBLIC REPO URL]` only after those URLs exist.
-- [ ] Video set to public on YouTube before submission.
+- [x] Backend resumed and app answering (`aws amplifygen3 app get ... --output json` shows `READY`).
+- [x] Demo team shown in the recording: Riverside Property Management with owner Avery Owner and member Blake Member; the duty Run month-end owner statements goes from bus factor 1 of 2 to bus factor 2 of 2 as Blake Member's attempt is passed.
+- [x] Spoken mention of "the Amplify Your Ideas competition" is audible in shot 1.
+- [x] Total under 3:00 after edits — 89.9 seconds.
+- [x] Description starts with `#AWSAmplifyCompetition` and carries the live app and public repo links above.
+- [x] Video set to public on YouTube before submission — https://youtu.be/tOy57N_hFfc.
