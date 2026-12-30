@@ -30,6 +30,8 @@ type Props = {
   onClaimDuty: (taskId: number) => Promise<string | null>;
   onReleaseDuty: (taskId: number) => Promise<string | null>;
   onStartSprint: () => Promise<string | null>;
+  notice: string | null;
+  onNotice: (message: string | null) => void;
 };
 
 // The board's Answer and Review actions take the viewer to the control itself
@@ -166,6 +168,8 @@ export default function TeamRadar({
   onClaimDuty,
   onReleaseDuty,
   onStartSprint,
+  notice,
+  onNotice,
 }: Props) {
   const { team, viewer, members, summary, tasks } = radar;
   const [showAdd, setShowAdd] = useState(tasks.length === 0);
@@ -345,6 +349,8 @@ export default function TeamRadar({
             <SprintBoard
               radar={radar}
               viewer={user}
+              notice={notice}
+              onNotice={onNotice}
               onClaim={onClaimDuty}
               onRelease={onReleaseDuty}
               onAnswer={(taskId) => jumpTo(`answer-${taskId}`)}

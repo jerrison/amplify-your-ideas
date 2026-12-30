@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buildSprintBoard, sprintColumnLabel, type SprintColumn } from "@/lib/radar";
 import type { RadarData, RadarTask, SessionUser } from "@/lib/types";
 
 type Props = {
   radar: RadarData;
   viewer: SessionUser;
+  notice: string | null;
+  onNotice: (message: string | null) => void;
   onClaim: (taskId: number) => Promise<string | null>;
   onRelease: (taskId: number) => Promise<string | null>;
   onAnswer: (taskId: number) => void;
@@ -146,19 +148,31 @@ function BoardCard({
 export default function SprintBoard({
   radar,
   viewer,
+  notice,
+  onNotice,
   onClaim,
   onRelease,
   onAnswer,
   onReview,
 }: Props) {
-  const [notice, setNotice] = useState<string | null>(null);
+  const noticeRef = useRef<HTMLParagraphElement | null>(null);
   const board = buildSprintBoard(radar);
   const goal = radar.summary.goal;
+
+  // The alert sits above every column, so bring it into view when a release
+  // fails on a card farther down the board.
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [notice]);
 
   return (
     <>
       {notice && (
-        <p role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
+        <p
+          ref={noticeRef}
+          role="alert"
+          className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger"
+        >
           {notice}
         </p>
       )}
@@ -187,7 +201,7 @@ export default function SprintBoard({
                       onRelease={onRelease}
                       onAnswer={onAnswer}
                       onReview={onReview}
-                      onNotice={setNotice}
+                      onNotice={onNotice}
                     />
                   </li>
                 ))}
