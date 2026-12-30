@@ -1,0 +1,785 @@
+{
+    "skills": [
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "amazon-bedrock",
+            "path": "/Users/jerrison/.agents/skills/amazon-bedrock/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-ai-ml",
+            "path": "/Users/jerrison/.agents/skills/aws-ai-ml/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-amplify",
+            "path": "/Users/jerrison/.agents/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-app-monetization",
+            "path": "/Users/jerrison/.agents/skills/aws-app-monetization/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-auth",
+            "path": "/Users/jerrison/.agents/skills/aws-auth/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-billing-and-cost-management",
+            "path": "/Users/jerrison/.agents/skills/aws-billing-and-cost-management/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-cdk-blocks",
+            "path": "/Users/jerrison/.agents/skills/aws-cdk-blocks/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-cdk",
+            "path": "/Users/jerrison/.agents/skills/aws-cdk/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-cloudformation",
+            "path": "/Users/jerrison/.agents/skills/aws-cloudformation/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-compute",
+            "path": "/Users/jerrison/.agents/skills/aws-compute/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-containers",
+            "path": "/Users/jerrison/.agents/skills/aws-containers/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-database",
+            "path": "/Users/jerrison/.agents/skills/aws-database/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-deployment",
+            "path": "/Users/jerrison/.agents/skills/aws-deployment/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-iam",
+            "path": "/Users/jerrison/.agents/skills/aws-iam/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-investigation",
+            "path": "/Users/jerrison/.agents/skills/aws-investigation/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-messaging-and-streaming",
+            "path": "/Users/jerrison/.agents/skills/aws-messaging-and-streaming/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-networking",
+            "path": "/Users/jerrison/.agents/skills/aws-networking/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-observability",
+            "path": "/Users/jerrison/.agents/skills/aws-observability/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-sdk-usage",
+            "path": "/Users/jerrison/.agents/skills/aws-sdk-usage/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-security",
+            "path": "/Users/jerrison/.agents/skills/aws-security/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-serverless",
+            "path": "/Users/jerrison/.agents/skills/aws-serverless/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-storage",
+            "path": "/Users/jerrison/.agents/skills/aws-storage/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "aws-well-architected-review",
+            "path": "/Users/jerrison/.agents/skills/aws-well-architected-review/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "launch-with-aws",
+            "path": "/Users/jerrison/.agents/skills/launch-with-aws/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "ocr-document-processing-skill",
+            "path": "/Users/jerrison/.agents/skills/ocr-document-processing-skill/SKILL.md"
+        },
+        {
+            "agent": "Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)",
+            "name": "signing-in-to-aws",
+            "path": "/Users/jerrison/.agents/skills/signing-in-to-aws/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "amazon-bedrock",
+            "path": "/Users/jerrison/.claude/skills/amazon-bedrock/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-ai-ml",
+            "path": "/Users/jerrison/.claude/skills/aws-ai-ml/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-amplify",
+            "path": "/Users/jerrison/.claude/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-app-monetization",
+            "path": "/Users/jerrison/.claude/skills/aws-app-monetization/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-auth",
+            "path": "/Users/jerrison/.claude/skills/aws-auth/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-billing-and-cost-management",
+            "path": "/Users/jerrison/.claude/skills/aws-billing-and-cost-management/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-cdk-blocks",
+            "path": "/Users/jerrison/.claude/skills/aws-cdk-blocks/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-cdk",
+            "path": "/Users/jerrison/.claude/skills/aws-cdk/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-cloudformation",
+            "path": "/Users/jerrison/.claude/skills/aws-cloudformation/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-compute",
+            "path": "/Users/jerrison/.claude/skills/aws-compute/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-containers",
+            "path": "/Users/jerrison/.claude/skills/aws-containers/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-database",
+            "path": "/Users/jerrison/.claude/skills/aws-database/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-deployment",
+            "path": "/Users/jerrison/.claude/skills/aws-deployment/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-iam",
+            "path": "/Users/jerrison/.claude/skills/aws-iam/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-investigation",
+            "path": "/Users/jerrison/.claude/skills/aws-investigation/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-messaging-and-streaming",
+            "path": "/Users/jerrison/.claude/skills/aws-messaging-and-streaming/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-networking",
+            "path": "/Users/jerrison/.claude/skills/aws-networking/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-observability",
+            "path": "/Users/jerrison/.claude/skills/aws-observability/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-sdk-usage",
+            "path": "/Users/jerrison/.claude/skills/aws-sdk-usage/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-security",
+            "path": "/Users/jerrison/.claude/skills/aws-security/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-serverless",
+            "path": "/Users/jerrison/.claude/skills/aws-serverless/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-storage",
+            "path": "/Users/jerrison/.claude/skills/aws-storage/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "aws-well-architected-review",
+            "path": "/Users/jerrison/.claude/skills/aws-well-architected-review/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "launch-with-aws",
+            "path": "/Users/jerrison/.claude/skills/launch-with-aws/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "ocr-document-processing-skill",
+            "path": "/Users/jerrison/.claude/skills/ocr-document-processing-skill/SKILL.md"
+        },
+        {
+            "agent": "Claude Code",
+            "name": "signing-in-to-aws",
+            "path": "/Users/jerrison/.claude/skills/signing-in-to-aws/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "amazon-bedrock",
+            "path": "/Users/jerrison/.cline/skills/amazon-bedrock/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-ai-ml",
+            "path": "/Users/jerrison/.cline/skills/aws-ai-ml/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-amplify",
+            "path": "/Users/jerrison/.cline/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-app-monetization",
+            "path": "/Users/jerrison/.cline/skills/aws-app-monetization/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-auth",
+            "path": "/Users/jerrison/.cline/skills/aws-auth/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-billing-and-cost-management",
+            "path": "/Users/jerrison/.cline/skills/aws-billing-and-cost-management/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-cdk-blocks",
+            "path": "/Users/jerrison/.cline/skills/aws-cdk-blocks/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-cdk",
+            "path": "/Users/jerrison/.cline/skills/aws-cdk/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-cloudformation",
+            "path": "/Users/jerrison/.cline/skills/aws-cloudformation/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-compute",
+            "path": "/Users/jerrison/.cline/skills/aws-compute/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-containers",
+            "path": "/Users/jerrison/.cline/skills/aws-containers/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-database",
+            "path": "/Users/jerrison/.cline/skills/aws-database/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-deployment",
+            "path": "/Users/jerrison/.cline/skills/aws-deployment/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-iam",
+            "path": "/Users/jerrison/.cline/skills/aws-iam/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-investigation",
+            "path": "/Users/jerrison/.cline/skills/aws-investigation/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-messaging-and-streaming",
+            "path": "/Users/jerrison/.cline/skills/aws-messaging-and-streaming/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-networking",
+            "path": "/Users/jerrison/.cline/skills/aws-networking/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-observability",
+            "path": "/Users/jerrison/.cline/skills/aws-observability/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-sdk-usage",
+            "path": "/Users/jerrison/.cline/skills/aws-sdk-usage/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-security",
+            "path": "/Users/jerrison/.cline/skills/aws-security/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-serverless",
+            "path": "/Users/jerrison/.cline/skills/aws-serverless/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-storage",
+            "path": "/Users/jerrison/.cline/skills/aws-storage/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "aws-well-architected-review",
+            "path": "/Users/jerrison/.cline/skills/aws-well-architected-review/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "launch-with-aws",
+            "path": "/Users/jerrison/.cline/skills/launch-with-aws/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "ocr-document-processing-skill",
+            "path": "/Users/jerrison/.cline/skills/ocr-document-processing-skill/SKILL.md"
+        },
+        {
+            "agent": "Cline",
+            "name": "signing-in-to-aws",
+            "path": "/Users/jerrison/.cline/skills/signing-in-to-aws/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "amazon-bedrock",
+            "path": "/Users/jerrison/.cursor/skills/amazon-bedrock/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-ai-ml",
+            "path": "/Users/jerrison/.cursor/skills/aws-ai-ml/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-amplify",
+            "path": "/Users/jerrison/.cursor/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-app-monetization",
+            "path": "/Users/jerrison/.cursor/skills/aws-app-monetization/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-auth",
+            "path": "/Users/jerrison/.cursor/skills/aws-auth/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-billing-and-cost-management",
+            "path": "/Users/jerrison/.cursor/skills/aws-billing-and-cost-management/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-cdk-blocks",
+            "path": "/Users/jerrison/.cursor/skills/aws-cdk-blocks/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-cdk",
+            "path": "/Users/jerrison/.cursor/skills/aws-cdk/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-cloudformation",
+            "path": "/Users/jerrison/.cursor/skills/aws-cloudformation/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-compute",
+            "path": "/Users/jerrison/.cursor/skills/aws-compute/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-containers",
+            "path": "/Users/jerrison/.cursor/skills/aws-containers/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-database",
+            "path": "/Users/jerrison/.cursor/skills/aws-database/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-deployment",
+            "path": "/Users/jerrison/.cursor/skills/aws-deployment/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-iam",
+            "path": "/Users/jerrison/.cursor/skills/aws-iam/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-investigation",
+            "path": "/Users/jerrison/.cursor/skills/aws-investigation/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-messaging-and-streaming",
+            "path": "/Users/jerrison/.cursor/skills/aws-messaging-and-streaming/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-networking",
+            "path": "/Users/jerrison/.cursor/skills/aws-networking/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-observability",
+            "path": "/Users/jerrison/.cursor/skills/aws-observability/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-sdk-usage",
+            "path": "/Users/jerrison/.cursor/skills/aws-sdk-usage/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-security",
+            "path": "/Users/jerrison/.cursor/skills/aws-security/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-serverless",
+            "path": "/Users/jerrison/.cursor/skills/aws-serverless/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-storage",
+            "path": "/Users/jerrison/.cursor/skills/aws-storage/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "aws-well-architected-review",
+            "path": "/Users/jerrison/.cursor/skills/aws-well-architected-review/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "launch-with-aws",
+            "path": "/Users/jerrison/.cursor/skills/launch-with-aws/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "ocr-document-processing-skill",
+            "path": "/Users/jerrison/.cursor/skills/ocr-document-processing-skill/SKILL.md"
+        },
+        {
+            "agent": "Cursor",
+            "name": "signing-in-to-aws",
+            "path": "/Users/jerrison/.cursor/skills/signing-in-to-aws/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "amazon-bedrock",
+            "path": "/Users/jerrison/.kiro/skills/amazon-bedrock/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-ai-ml",
+            "path": "/Users/jerrison/.kiro/skills/aws-ai-ml/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-amplify",
+            "path": "/Users/jerrison/.kiro/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-app-monetization",
+            "path": "/Users/jerrison/.kiro/skills/aws-app-monetization/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-auth",
+            "path": "/Users/jerrison/.kiro/skills/aws-auth/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-billing-and-cost-management",
+            "path": "/Users/jerrison/.kiro/skills/aws-billing-and-cost-management/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-cdk-blocks",
+            "path": "/Users/jerrison/.kiro/skills/aws-cdk-blocks/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-cdk",
+            "path": "/Users/jerrison/.kiro/skills/aws-cdk/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-cloudformation",
+            "path": "/Users/jerrison/.kiro/skills/aws-cloudformation/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-compute",
+            "path": "/Users/jerrison/.kiro/skills/aws-compute/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-containers",
+            "path": "/Users/jerrison/.kiro/skills/aws-containers/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-database",
+            "path": "/Users/jerrison/.kiro/skills/aws-database/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-deployment",
+            "path": "/Users/jerrison/.kiro/skills/aws-deployment/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-iam",
+            "path": "/Users/jerrison/.kiro/skills/aws-iam/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-investigation",
+            "path": "/Users/jerrison/.kiro/skills/aws-investigation/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-messaging-and-streaming",
+            "path": "/Users/jerrison/.kiro/skills/aws-messaging-and-streaming/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-networking",
+            "path": "/Users/jerrison/.kiro/skills/aws-networking/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-observability",
+            "path": "/Users/jerrison/.kiro/skills/aws-observability/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-sdk-usage",
+            "path": "/Users/jerrison/.kiro/skills/aws-sdk-usage/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-security",
+            "path": "/Users/jerrison/.kiro/skills/aws-security/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-serverless",
+            "path": "/Users/jerrison/.kiro/skills/aws-serverless/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-storage",
+            "path": "/Users/jerrison/.kiro/skills/aws-storage/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "aws-well-architected-review",
+            "path": "/Users/jerrison/.kiro/skills/aws-well-architected-review/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "launch-with-aws",
+            "path": "/Users/jerrison/.kiro/skills/launch-with-aws/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "ocr-document-processing-skill",
+            "path": "/Users/jerrison/.kiro/skills/ocr-document-processing-skill/SKILL.md"
+        },
+        {
+            "agent": "Kiro",
+            "name": "signing-in-to-aws",
+            "path": "/Users/jerrison/.kiro/skills/signing-in-to-aws/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "amazon-bedrock",
+            "path": "/Users/jerrison/.openclaw/skills/amazon-bedrock/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-ai-ml",
+            "path": "/Users/jerrison/.openclaw/skills/aws-ai-ml/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-amplify",
+            "path": "/Users/jerrison/.openclaw/skills/aws-amplify/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-app-monetization",
+            "path": "/Users/jerrison/.openclaw/skills/aws-app-monetization/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-auth",
+            "path": "/Users/jerrison/.openclaw/skills/aws-auth/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-billing-and-cost-management",
+            "path": "/Users/jerrison/.openclaw/skills/aws-billing-and-cost-management/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-cdk-blocks",
+            "path": "/Users/jerrison/.openclaw/skills/aws-cdk-blocks/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-cdk",
+            "path": "/Users/jerrison/.openclaw/skills/aws-cdk/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-cloudformation",
+            "path": "/Users/jerrison/.openclaw/skills/aws-cloudformation/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-compute",
+            "path": "/Users/jerrison/.openclaw/skills/aws-compute/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-containers",
+            "path": "/Users/jerrison/.openclaw/skills/aws-containers/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-database",
+            "path": "/Users/jerrison/.openclaw/skills/aws-database/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-deployment",
+            "path": "/Users/jerrison/.openclaw/skills/aws-deployment/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-iam",
+            "path": "/Users/jerrison/.openclaw/skills/aws-iam/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-investigation",
+            "path": "/Users/jerrison/.openclaw/skills/aws-investigation/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-messaging-and-streaming",
+            "path": "/Users/jerrison/.openclaw/skills/aws-messaging-and-streaming/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-networking",
+            "path": "/Users/jerrison/.openclaw/skills/aws-networking/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-observability",
+            "path": "/Users/jerrison/.openclaw/skills/aws-observability/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-sdk-usage",
+            "path": "/Users/jerrison/.openclaw/skills/aws-sdk-usage/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-security",
+            "path": "/Users/jerrison/.openclaw/skills/aws-security/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-serverless",
+            "path": "/Users/jerrison/.openclaw/skills/aws-serverless/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-storage",
+            "path": "/Users/jerrison/.openclaw/skills/aws-storage/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "aws-well-architected-review",
+            "path": "/Users/jerrison/.openclaw/skills/aws-well-architected-review/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "launch-with-aws",
+            "path": "/Users/jerrison/.openclaw/skills/launch-with-aws/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "ocr-document-processing-skill",
+            "path": "/Users/jerrison/.openclaw/skills/ocr-document-processing-skill/SKILL.md"
+        },
+        {
+            "agent": "OpenClaw",
+            "name": "signing-in-to-aws",
+            "path": "/Users/jerrison/.openclaw/skills/signing-in-to-aws/SKILL.md"
+        }
+    ]
+}
+
