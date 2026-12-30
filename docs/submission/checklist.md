@@ -2,13 +2,15 @@
 
 Source: the hackathon pages read and recorded in SCR-5 ("That app idea you keep coming back to could win $15,000", the Amplify Your Ideas hackathon page, and the competition's Terms and Conditions). Entry: **Bus Factor Radar**, category tag `#workplace-efficiency`. Submission deadline: **January 15, 2027, 11:59 PM PST**.
 
-## Eligibility — the captain confirms these (the rules, not the app)
+## Eligibility — confirmed by the entrant (December 30, 2026)
 
-- [ ] Entrant is **18 or older**.
-- [ ] Entrant has a **Builder Center profile** (joined the Amplify Your Ideas hackathon on builder.aws.com).
-- [ ] Entrant is **not an Amazon or AWS employee**, and not an immediate family member or household member of one.
-- [ ] Entrant does **not live in an excluded country or region**: Afghanistan, Argentina, Australia, Brazil, Brunei, Croatia, Hong Kong, Indonesia, Italy, Kuwait, Malta, Philippines, Portugal, Qatar, Thailand, Uruguay, Vietnam, Saudi Arabia, Singapore, Russia, Cuba, Iran, North Korea, Belarus, the Crimea region, the Donetsk and Luhansk regions, or the United Arab Emirates.
-- [ ] Entering **solo or as a team of up to five**, with **one entry per person or team**.
+The entrant confirmed on December 30, 2026 that they meet the entrant rules:
+
+- [x] Entrant is **18 or older**.
+- [x] Entrant has a **Builder Center profile** (joined the Amplify Your Ideas hackathon on builder.aws.com).
+- [x] Entrant is **not an Amazon or AWS employee**, and not an immediate family member or household member of one.
+- [x] Entrant does **not live in an excluded country or region**: Afghanistan, Argentina, Australia, Brazil, Brunei, Croatia, Hong Kong, Indonesia, Italy, Kuwait, Malta, Philippines, Portugal, Qatar, Thailand, Uruguay, Vietnam, Saudi Arabia, Singapore, Russia, Cuba, Iran, North Korea, Belarus, the Crimea region, the Donetsk and Luhansk regions, or the United Arab Emirates.
+- [x] Entering **solo or as a team of up to five**, with **one entry per person or team**.
 
 ## The six required submission items
 
