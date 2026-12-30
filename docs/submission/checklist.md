@@ -34,7 +34,7 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 
 ## Ship gate (pass/fail)
 
-- [x] The app **is live on a public URL** — https://amplify-your-ideas.amplify.app answered HTTP 200 on December 30, 2026. The backend pauses after 7 days without traffic; a scheduled check pings the app every 48 hours to keep it awake. Confirm the app still loads before submitting, and if it has paused run `aws amplifygen3 backend resume` until the backend is READY. An app that is not live fails the gate regardless of everything else.
+- [x] The app **is live on a public URL** — https://amplify-your-ideas.amplify.app answered HTTP 200 on December 30, 2026. The backend pauses after 7 days without traffic; the keep-awake automation pings the app every 48 hours, and the crew's AWS CLI (region us-east-2) reads `Backend.Status` and runs `aws amplifygen3 backend resume --app amplify-your-ideas --region us-east-2` if it is PAUSED, so the crew and the automation own this check. An app that is not live fails the gate regardless of everything else.
 
 ## Public repo rules
 
@@ -73,10 +73,9 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 
 ## Steps left before submission
 
-Done by the crew: production deploy and live check; public repo; voiceover, combined demo video and public YouTube upload; Builder Center article published; the hackathon project draft filled with the title, description, body, links, tags and the `#workplace-efficiency` category tag; this checklist.
+Done by the crew: production deploy and live check; public repo; voiceover, combined demo video and public YouTube upload; Builder Center article published; the hackathon project draft filled with the title, description, body, links, tags and the `#workplace-efficiency` category tag; this checklist. The crew and the keep-awake automation also own the live-app check: the automation pings the app every 48 hours, and the crew's AWS CLI in us-east-2 reads `Backend.Status` and resumes a paused backend with `aws amplifygen3 backend resume --app amplify-your-ideas --region us-east-2` (the README's `--region us-east-1` resume command is stale; the app is in us-east-2).
 
 Left for the captain:
 
-1. **Confirm the live app still loads** at https://amplify-your-ideas.amplify.app before submitting. If the backend has paused (it pauses after 7 days without traffic; a scheduled check pings it every 48 hours), run `aws amplifygen3 backend resume` and wait until it is READY.
-2. **Press Publish on the Builder Center project** (the final Submit): https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe — the draft is saved with all six items and the category tag; the final Submit is the captain's step and is not pressed by a crewmate. Deadline: January 15, 2027, 11:59 PM PST.
-3. Optional cleanup on YouTube: the earlier uploads of the same demo (the previous public upload `zQ46Op-MyAo` and the private duplicate `QNM1dBmzFts`) are still on the channel; the upload scope used here cannot delete or unlist videos, so remove them in YouTube Studio if wanted.
+1. **Press Publish on the Builder Center project** (the final Submit): https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe — the draft is saved with all six items and the category tag; the final Submit is the captain's step and is not pressed by a crewmate. Deadline: January 15, 2027, 11:59 PM PST.
+2. Optional cleanup on YouTube: the earlier uploads of the same demo (the previous public upload `zQ46Op-MyAo` and the private duplicate `QNM1dBmzFts`) are still on the channel; the upload scope used here cannot delete or unlist videos, so remove them in YouTube Studio if wanted.
