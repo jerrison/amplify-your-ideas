@@ -80,6 +80,13 @@ APP_URL=<dev server url> AMPLIFY_BACKEND_URL="$API" AMPLIFY_BACKEND_PUBLISHABLE_
   DEMO_EMAIL=demo@busfactor.example DEMO_PASSWORD="$DEMO_PASSWORD" node scripts/check-demo.mjs
 ```
 
+Demo reset check, on the local stack with the twelve demo users created (see [Demo path](#demo-path)). It re-runs the seed and prints one test user's email to delete afterwards:
+
+```bash
+AMPLIFY_BACKEND_URL="$API" AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
+  DEMO_PASSWORD="$DEMO_PASSWORD" node scripts/check-seed.mjs
+```
+
 Deploy (the default environment is `preview`):
 
 ```bash
@@ -91,7 +98,7 @@ Pass `--region us-east-2` so the commands reach the app's region; the CLI's conf
 
 ## Demo path
 
-The demo is a seeded property-management team, opened with one button and no password typed. The live app has it configured. Its visitors share one account, so they see each other's changes to the sample data.
+The demo is a seeded property-management team, opened with one button and no password typed. The live app has it configured. Its visitors share one account, so they see each other's changes to the sample data until someone [resets the demo](#reset-the-demo).
 
 1. Create twelve users in the environment: the public demo account and the eleven teammates who appear on the seeded team. A password goes on stdin, never in a flag.
 
@@ -108,7 +115,7 @@ The demo is a seeded property-management team, opened with one button and no pas
 
    (For a deployed environment use `aws amplifygen3 backend user create --env production --region us-east-2 ...`. The teammates' passwords are random and never known, so nobody can sign in as them.)
 
-2. Run the seed: `aws amplifygen3 local backend seed` (or `aws amplifygen3 backend seed --env production --region us-east-2`). `seed.sql` creates the team **Riverside Property Management** with twelve members and 24 property-management duties, and a coverage sprint that started two days ago. The sprint reads 14 single points, 6 thin and 4 covered (29%) at its start and 4, 4 and 16 (75%) now. Two duties are locked, one attempt waits for review, and the board reads Open 5, Locked 2, Waiting for review 1, Covered 16. The seed skips with a notice when a demo user is missing. Re-running it restores the rows it owns and adds nothing twice; the demo team is demo data, so a re-run also resets answers a visitor left on its seeded attempts.
+2. Run the seed: `aws amplifygen3 local backend seed` (or `aws amplifygen3 backend seed --env production --region us-east-2`). `seed.sql` creates the team **Riverside Property Management** with twelve members and 24 property-management duties, and a coverage sprint that started two days ago. The sprint reads 14 single points, 6 thin and 4 covered (29%) at its start and 4, 4 and 16 (75%) now. Two duties are locked, one attempt waits for review, and the board reads Open 5, Locked 2, Waiting for review 1, Covered 16. The seed skips with a notice when a demo user is missing. Re-running it [resets the demo](#reset-the-demo).
 
 3. Give the app's server the demo account's email and password, then restart the dev server, or build and deploy again (the build decides whether the page has the demo button):
 
@@ -129,6 +136,22 @@ To change the password of a deployed demo, store the new one (at least 8 charact
 AWS_REGION=us-east-2 AMPLIFY_BACKEND_URL=<BackendUrl from "aws amplifygen3 backend info --env production"> \
   DEMO_EMAIL=demo@busfactor.example DEMO_PASSWORD="$DEMO_PASSWORD" node scripts/rotate-demo-password.mjs
 ```
+
+### Reset the demo
+
+Two commands undo whatever visitors did with the shared demo account:
+
+```bash
+aws amplifygen3 backend seed --env production --region us-east-2
+aws amplifygen3 var get NEXT_PUBLIC_DEMO_PASSWORD --env production --region us-east-2 | tr -d '\n' \
+  | aws amplifygen3 backend user edit --env production --region us-east-2 \
+      --email demo@busfactor.example --name "Dana Ruiz" --password
+```
+
+1. **The seed** puts back the team's name, members, duties, shadow checks, attempts and two locks. It deletes everything else on the demo team: added duties, extra attempts, every deputy attempt, other locks and members who joined with their own accounts. It also deletes the model-call records of the twelve demo users, any other team one of them owns, and their membership of other teams. Teams that other accounts own stay, without the demo user. It runs as one transaction, so a visitor sees the team before or after the reset, never half of it.
+2. **The user edit** puts back the demo account's password and name. **Try the demo** signs in with the password in the deployed build, so it fails for everyone while the account has another one.
+
+`scripts/check-seed.mjs` proves the first command on the local stack: it signs in as the demo account, changes the team, duties, checks, attempts, locks and model-call budget as a visitor can, re-runs the seed and compares what the next visitor reads.
 
 ## Optional Bedrock
 
