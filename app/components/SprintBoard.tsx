@@ -37,6 +37,7 @@ type CardProps = {
   onRelease: (taskId: number) => Promise<string | null>;
   onAnswer: (taskId: number) => void;
   onReview: (attemptId: number) => void;
+  onNotice: (message: string | null) => void;
 };
 
 function BoardCard({
@@ -49,9 +50,9 @@ function BoardCard({
   onRelease,
   onAnswer,
   onReview,
+  onNotice,
 }: CardProps) {
   const [busy, setBusy] = useState<"claim" | "release" | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const pending = task.attempts.find((attempt) => attempt.result === "pending") ?? null;
   const isClaimant = viewer.id === task.owner_id;
@@ -63,13 +64,15 @@ function BoardCard({
   const canReview =
     pending !== null && pending.peer_id !== viewer.id && (isClaimant || isTeamOwner);
 
+  // Board actions refresh the radar, which can move this card to another
+  // column or remove it; the board keeps the message so it stays visible.
   const run = async (action: "claim" | "release", call: () => Promise<string | null>) => {
     if (busy) return;
-    setError(null);
+    onNotice(null);
     setBusy(action);
     try {
       const failure = await call();
-      if (failure) setError(failure);
+      if (failure) onNotice(failure);
     } finally {
       setBusy(null);
     }
@@ -136,11 +139,6 @@ function BoardCard({
         </div>
       )}
 
-      {error && (
-        <p role="alert" className="mt-2 rounded-lg bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
-          {error}
-        </p>
-      )}
     </div>
   );
 }
@@ -153,42 +151,51 @@ export default function SprintBoard({
   onAnswer,
   onReview,
 }: Props) {
+  const [notice, setNotice] = useState<string | null>(null);
   const board = buildSprintBoard(radar);
   const goal = radar.summary.goal;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {COLUMNS.map((column) => (
-        <section key={column} aria-label={sprintColumnLabel(column)}>
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <span>{sprintColumnLabel(column)}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${COLUMN_BADGE[column]}`}
-            >
-              {board[column].length}
-            </span>
-          </h3>
-          {board[column].length > 0 && (
-            <ul className="mt-2 max-h-[30rem] space-y-2 overflow-y-auto pr-1">
-              {board[column].map((task) => (
-                <li key={task.id}>
-                  <BoardCard
-                    task={task}
-                    column={column}
-                    goal={goal}
-                    viewer={viewer}
-                    isTeamOwner={radar.viewer.is_owner}
-                    onClaim={onClaim}
-                    onRelease={onRelease}
-                    onAnswer={onAnswer}
-                    onReview={onReview}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-    </div>
+    <>
+      {notice && (
+        <p role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
+          {notice}
+        </p>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {COLUMNS.map((column) => (
+          <section key={column} aria-label={sprintColumnLabel(column)}>
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <span>{sprintColumnLabel(column)}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${COLUMN_BADGE[column]}`}
+              >
+                {board[column].length}
+              </span>
+            </h3>
+            {board[column].length > 0 && (
+              <ul className="mt-2 max-h-[30rem] space-y-2 overflow-y-auto pr-1">
+                {board[column].map((task) => (
+                  <li key={task.id}>
+                    <BoardCard
+                      task={task}
+                      column={column}
+                      goal={goal}
+                      viewer={viewer}
+                      isTeamOwner={radar.viewer.is_owner}
+                      onClaim={onClaim}
+                      onRelease={onRelease}
+                      onAnswer={onAnswer}
+                      onReview={onReview}
+                      onNotice={setNotice}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
   );
 }
