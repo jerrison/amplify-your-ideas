@@ -78,4 +78,7 @@ Done by the crew: production deploy and live check; public repo; voiceover, comb
 Left for the captain:
 
 1. **Press Publish on the Builder Center project** (the final Submit): https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe — the draft holds the current text and video link. Deadline: January 15, 2027, 11:59 PM PST.
-2. Optional cleanup on YouTube Studio: earlier uploads are still on the channel (`iKF5J20KW4A`, `tOy57N_hFfc` and `zQ46Op-MyAo` public; `QNM1dBmzFts` and `6J2gakmnAjM` private). The upload sign-in cannot delete or unlist videos.
+
+Later, by the crew, only on the captain's yes:
+
+- Optional YouTube cleanup. Earlier uploads are still on the channel (`iKF5J20KW4A`, `tOy57N_hFfc` and `zQ46Op-MyAo` public; `QNM1dBmzFts` and `6J2gakmnAjM` private). The upload sign-in cannot delete or unlist videos, so after the captain signs in to YouTube Studio in the crew's browser and says which to change, the crew does it.
