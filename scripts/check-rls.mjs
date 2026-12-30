@@ -40,6 +40,13 @@ function errorText(error) {
   return `${error.code ?? "no-code"} ${error.message ?? ""}`.trim();
 }
 
+// The Data API answers a refused write with 409 WRITE_CONFLICT and keeps 42501
+// for a missing grant; a trigger's own 42501 raise can arrive as either code.
+const REFUSAL_CODES = new Set(["42501", "WRITE_CONFLICT"]);
+function isRefusal(error) {
+  return REFUSAL_CODES.has(error?.code ?? "");
+}
+
 async function signUpUser(tag, email) {
   const backend = createClientFromEnv();
   const signUp = await backend.auth.signUp.email({
@@ -198,14 +205,14 @@ try {
     .update({ title: "Renamed by member" })
     .eq("id", itemId)
     .select("title");
-  check("member cannot edit an item title", memberEditTitle.error?.code === "42501", errorText(memberEditTitle.error));
+  check("member cannot edit an item title", isRefusal(memberEditTitle.error), errorText(memberEditTitle.error));
 
   const memberEditNotes = await b.backend
     .from("handoff_items")
     .update({ notes: "Rewritten by member" })
     .eq("id", itemId)
     .select("notes");
-  check("member cannot edit an item notes", memberEditNotes.error?.code === "42501", errorText(memberEditNotes.error));
+  check("member cannot edit an item notes", isRefusal(memberEditNotes.error), errorText(memberEditNotes.error));
 
   const memberDeleteItem = await b.backend.from("handoff_items").delete().eq("id", itemId).select("id");
   check("member cannot delete an item", !memberDeleteItem.error && (memberDeleteItem.data ?? []).length === 0, errorText(memberDeleteItem.error));
