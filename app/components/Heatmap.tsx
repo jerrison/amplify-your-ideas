@@ -53,7 +53,7 @@ export default function Heatmap({ rows, members, summary }: Props) {
         role="region"
         aria-label="Risk heatmap table"
         tabIndex={0}
-        className="relative isolate max-h-[min(70vh,42rem)] overflow-auto outline-none"
+        className="relative isolate max-h-[clamp(16rem,70vh,42rem)] overflow-auto outline-none print:max-h-none"
       >
         {/* Borders are separate because collapsed ones stay behind when a pinned cell moves. */}
         <table className="w-full border-separate border-spacing-0 text-left text-sm">
@@ -95,7 +95,7 @@ export default function Heatmap({ rows, members, summary }: Props) {
                   scope="row"
                   className="sticky left-0 z-10 min-w-40 max-w-40 border-b border-r border-border bg-surface px-3 py-2.5 align-top font-medium group-last:border-b-0 sm:min-w-0 sm:max-w-64"
                 >
-                  <span className="line-clamp-2 font-medium sm:block sm:truncate" title={row.title}>
+                  <span className="line-clamp-2 wrap-anywhere font-medium sm:block sm:truncate" title={row.title}>
                     {row.title}
                   </span>
                   <span className="mt-0.5 block text-xs font-normal text-muted">
