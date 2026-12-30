@@ -6,13 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node scripts/check-radar.mjs"
   },
   "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.173",
     "@aws-amplifygen3/auth-js": "^1.0.0",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/credential-providers": "^3.1199.0",
+    "ai": "^7.1.23",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

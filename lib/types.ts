@@ -1,54 +1,102 @@
-export type ItemStatus = "open" | "in_progress" | "handed_over";
-
 export type SessionUser = {
   id: string;
   name: string;
   email: string;
 };
 
-export type Handoff = {
+export type RiskLevel = "high" | "medium" | "low";
+export type AttemptResult = "pending" | "passed" | "failed";
+export type CellState = "owner" | "verified" | "pending" | "failed" | "none";
+
+export type TeamSummary = {
+  tasks: number;
+  members: number;
+  goal: number;
+  bus_factor: number;
+  at_risk: number;
+  thin: number;
+  covered: number;
+  coverage_percent: number;
+};
+
+export type TeamInfo = {
   id: number;
-  owner_id: string;
-  title: string;
+  name: string;
   description: string;
-  join_code: string;
-  incoming_owner_id: string | null;
+  owner_id: string;
+  join_code: string | null;
   created_at: string;
 };
 
-export type HandoffMember = {
-  handoff_id: number;
-  user_id: string;
+export type RadarTeamCard = {
+  team: TeamInfo;
   role: "owner" | "member";
-  display_name: string;
-  joined_at: string;
+  summary: TeamSummary;
 };
 
-export type HandoffItem = {
+export type RadarMember = {
+  user_id: string;
+  display_name: string;
+  role: "owner" | "member";
+  joined_at: string;
+  verified_tasks: number;
+};
+
+export type ShadowCheck = {
   id: number;
-  handoff_id: number;
+  question_1: string;
+  question_2: string;
+  question_3: string;
+  source: "manual" | "bedrock";
+  created_by: string;
+  updated_at: string;
+};
+
+export type Attempt = {
+  id: number;
+  peer_id: string;
+  peer_name: string;
+  answer_1: string;
+  answer_2: string;
+  answer_3: string;
+  result: AttemptResult;
+  reviewed_by: string | null;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type RadarTask = {
+  id: number;
   title: string;
   notes: string;
-  status: ItemStatus;
-  created_by: string;
+  owner_id: string;
+  owner_name: string;
   created_at: string;
+  bus_factor: number;
+  check: ShadowCheck | null;
+  attempts: Attempt[];
 };
 
-export type HandoffQuestion = {
-  id: number;
-  handoff_id: number;
-  item_id: number;
-  asked_by: string;
-  body: string;
-  answer: string | null;
-  answered_by: string | null;
-  answered_at: string | null;
-  created_at: string;
+export type HeatmapCell = {
+  user_id: string;
+  display_name: string;
+  state: CellState;
 };
 
-export type WorkspaceData = {
-  handoffs: Handoff[];
-  members: HandoffMember[];
-  items: HandoffItem[];
-  questions: HandoffQuestion[];
+export type HeatmapRow = {
+  task_id: number;
+  title: string;
+  bus_factor: number;
+  cells: HeatmapCell[];
+};
+
+export type RadarData = {
+  team: TeamInfo;
+  viewer: { user_id: string; is_owner: boolean };
+  members: RadarMember[];
+  summary: TeamSummary;
+  tasks: RadarTask[];
+  heatmap: HeatmapRow[];
 };

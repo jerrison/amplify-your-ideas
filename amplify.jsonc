@@ -11,7 +11,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "Baton",
+      "appName": "Bus Factor Radar",
       "emailAndPassword": {
         "enabled": true
       }

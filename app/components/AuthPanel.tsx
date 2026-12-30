@@ -2,7 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { backendConfigured, getBackend } from "@/lib/backend";
-import { describeAuthError } from "@/lib/handoffs";
+import {
+  DEMO_EMAIL,
+  DEMO_PASSWORD,
+  demoConfigured,
+  describeAuthError,
+} from "@/lib/radar";
 
 type Mode = "signIn" | "signUp";
 
@@ -16,9 +21,11 @@ export default function AuthPanel({ onAuthenticated }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const configured = backendConfigured();
+  const demo = demoConfigured();
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -84,17 +91,45 @@ export default function AuthPanel({ onAuthenticated }: Props) {
     }
   };
 
+  const tryDemo = async () => {
+    if (demoBusy || busy) return;
+    setError(null);
+    setNotice(null);
+    setDemoBusy(true);
+    try {
+      const { error: signInError } = await getBackend().auth.signIn.email({
+        email: DEMO_EMAIL,
+        password: DEMO_PASSWORD,
+      });
+      if (signInError) {
+        setError(
+          describeAuthError(
+            signInError,
+            "The demo account isn't ready yet. Create your own account instead.",
+          ),
+        );
+        return;
+      }
+      await onAuthenticated();
+    } catch {
+      setError("Can't reach the server. Check your connection and try again.");
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-md">
         <header className="mb-8">
-          <p className="text-sm font-semibold tracking-tight text-accent">Baton</p>
+          <p className="text-sm font-semibold tracking-tight text-accent">Bus Factor Radar</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-            {mode === "signIn" ? "Sign in to your handoffs" : "Create your Baton account"}
+            {mode === "signIn" ? "Sign in to your radar" : "Create your Bus Factor Radar account"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-muted">
-            Turn a role change into a shared checklist: list each responsibility, answer the
-            questions that come up, and mark items handed over.
+            A twelve-person property-management office maps the duties only one person can do.
+            If that person is out sick, three tasks stop. A teammate answers a short shadow
+            check, the owner marks it passed, and the task&apos;s bus factor rises.
           </p>
         </header>
 
@@ -104,6 +139,24 @@ export default function AuthPanel({ onAuthenticated }: Props) {
             <code className="font-mono">aws amplifygen3 local run</code> or deploy it with the
             backend variables set.
           </p>
+        )}
+
+        {demo && configured && (
+          <div className="mb-6 rounded-xl border border-border bg-surface p-4">
+            <p className="text-sm font-medium">Just looking? Open the demo team.</p>
+            <p className="mt-1 text-sm leading-6 text-muted">
+              No password to type: it signs in to the public demo account with three mapped
+              duties, one verified peer and one open shadow check.
+            </p>
+            <button
+              type="button"
+              onClick={tryDemo}
+              disabled={demoBusy || busy}
+              className="mt-3 w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
+            >
+              {demoBusy ? "Opening the demo…" : "Try the demo"}
+            </button>
+          </div>
         )}
 
         <form onSubmit={submit} className="space-y-4" noValidate>
@@ -129,6 +182,7 @@ export default function AuthPanel({ onAuthenticated }: Props) {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              maxLength={200}
               className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
             />
           </label>
@@ -137,9 +191,10 @@ export default function AuthPanel({ onAuthenticated }: Props) {
             <input
               type="password"
               name="password"
-              autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+              autoComplete={mode === "signUp" ? "new-password" : "current-password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              maxLength={200}
               className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
             />
             {mode === "signUp" && (
@@ -160,19 +215,25 @@ export default function AuthPanel({ onAuthenticated }: Props) {
 
           <button
             type="submit"
-            disabled={busy || !configured}
-            className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
+            disabled={busy || demoBusy}
+            className="w-full rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
           >
-            {busy ? "Working…" : mode === "signIn" ? "Sign in" : "Create account"}
+            {busy
+              ? mode === "signIn"
+                ? "Signing in…"
+                : "Creating your account…"
+              : mode === "signIn"
+                ? "Sign in"
+                : "Create account"}
           </button>
         </form>
 
-        <p className="mt-6 text-sm text-muted">
-          {mode === "signIn" ? "New to Baton? " : "Already have an account? "}
+        <p className="mt-6 text-center text-sm text-muted">
+          {mode === "signIn" ? "New here?" : "Already have an account?"}{" "}
           <button
             type="button"
             onClick={() => switchMode(mode === "signIn" ? "signUp" : "signIn")}
-            className="font-medium text-accent underline-offset-4 hover:underline"
+            className="font-medium text-accent underline underline-offset-4"
           >
             {mode === "signIn" ? "Create an account" : "Sign in"}
           </button>

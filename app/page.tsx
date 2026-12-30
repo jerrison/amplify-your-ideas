@@ -1,5 +1,5 @@
-import BatonApp from "./components/BatonApp";
+import RadarApp from "./components/RadarApp";
 
 export default function Home() {
-  return <BatonApp />;
+  return <RadarApp />;
 }

@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Baton — role-change handoff checklist",
+  title: "Bus Factor Radar — find the tasks only one person can do",
   description:
-    "Baton turns a role change into a shared checklist: list each responsibility, share a short join code, answer questions, and mark items handed over.",
+    "Bus Factor Radar maps a team's critical duties, lets a teammate pass a short shadow check to prove they can take one over, and computes the bus factor, a risk heatmap and a cross-training plan.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
