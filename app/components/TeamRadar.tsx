@@ -441,7 +441,7 @@ export default function TeamRadar({
                           Bus factor {item.busFactor} of {item.goal}
                         </span>
                         <span>
-                          Needs {item.needed} more passes
+                          Needs {item.needed} more {plural(item.needed, "pass", "passes")}
                         </span>
                       </span>
                     </div>
