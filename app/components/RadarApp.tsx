@@ -5,7 +5,7 @@ import AuthPanel from "./AuthPanel";
 import Dashboard from "./Dashboard";
 import TeamRadar from "./TeamRadar";
 import { getBackend } from "@/lib/backend";
-import { describeDataError } from "@/lib/radar";
+import { claimDutyErrorMessage, describeClaimDutyError, describeDataError } from "@/lib/radar";
 import type {
   RadarData,
   RadarTask,
@@ -360,14 +360,16 @@ export default function RadarApp() {
     try {
       const { data, error } = await getBackend().rpc("claim_duty", { p_task_id: taskId });
       if (error) {
-        return describeDataError(error, "Couldn't lock that duty. Try again.");
+        // A deleted duty is gone from the board, so reload it as well.
+        if (error.code === "P0002") {
+          await refreshRadar(radar.team.id);
+        }
+        return describeClaimDutyError(error);
       }
-      // No id means the duty already had a live lock when the insert ran.
-      if (data === null || data === undefined) {
-        return "Someone else is already on that duty.";
-      }
+      // Refresh whether the insert won or the duty already had a live lock,
+      // so a stale board or a second tab shows the holder that is on it now.
       await refreshRadar(radar.team.id);
-      return null;
+      return claimDutyErrorMessage(data);
     } catch {
       return NETWORK_ERROR;
     }

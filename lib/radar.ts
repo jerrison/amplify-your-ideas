@@ -275,6 +275,24 @@ export function describeDataError(error: ErrorLike, fallback: string): string {
   }
 }
 
+// claim_duty answers P0002 for a duty that was deleted, while the shared
+// P0002 text belongs to join_team; keep the lock message about the duty.
+export function describeClaimDutyError(error: ErrorLike): string {
+  if (error && error.code === "P0002") {
+    return "That duty is no longer there. The board will refresh.";
+  }
+  return describeDataError(error, "Couldn't lock that duty. Try again.");
+}
+
+// claim_duty returns no id when the duty already has a live lock, whether a
+// teammate holds it or the caller holds it from another tab.
+export function claimDutyErrorMessage(lockId: number | null | undefined): string | null {
+  if (lockId === null || lockId === undefined) {
+    return "That duty is already locked. The board shows who holds it.";
+  }
+  return null;
+}
+
 export function describeAuthError(error: ErrorLike, fallback: string): string {
   if (!error) return fallback;
   if (error.status === 0) {

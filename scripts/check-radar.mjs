@@ -8,6 +8,8 @@ import {
   buildPlan,
   buildSprintBoard,
   cellLabel,
+  claimDutyErrorMessage,
+  describeClaimDutyError,
   parseDraftedQuestions,
   riskLabel,
   riskLevel,
@@ -229,6 +231,23 @@ const coveredRadar = {
 check(
   "export for a covered team says no cross-training is needed",
   buildCrossTrainingPlan(coveredRadar).includes("Every task has reached the team goal. No cross-training is needed right now."),
+);
+
+// Duty lock claim messages.
+check(
+  "a deleted duty's lock error says the duty is gone, not the join code",
+  describeClaimDutyError({ code: "P0002" }) === "That duty is no longer there. The board will refresh." &&
+    describeClaimDutyError({ code: "42501" }) === "You don't have permission to do that." &&
+    describeClaimDutyError({ code: "WRITE_CONFLICT" }) === "That change was not allowed." &&
+    describeClaimDutyError(null) === "Couldn't lock that duty. Try again.",
+  describeClaimDutyError({ code: "P0002" }),
+);
+check(
+  "a lock request with no id reports the duty as already locked so the board can refresh",
+  claimDutyErrorMessage(null) === "That duty is already locked. The board shows who holds it." &&
+    claimDutyErrorMessage(undefined) === "That duty is already locked. The board shows who holds it." &&
+    claimDutyErrorMessage(42) === null,
+  String(claimDutyErrorMessage(null)),
 );
 
 // Draft parser.
