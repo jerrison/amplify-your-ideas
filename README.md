@@ -4,6 +4,9 @@
 
 Category tag for the Amplify Your Ideas hackathon: `#workplace-efficiency`
 
+- Live app: https://amplify-your-ideas.amplify.app (press **Try the demo**)
+- Demo video: https://youtu.be/Fwr1w-Ol37k
+
 The story it is built for: a twelve-person property-management office. If the person who runs month-end owner statements is out sick, three tasks stop. Bus Factor Radar shows which duties rest on one person, and lets a teammate prove they can do one so the number moves.
 
 ## What the app does
@@ -78,7 +81,7 @@ Pass `--region us-east-2` so the commands reach the app's region; the CLI's conf
 
 ## Demo path
 
-The demo is a seeded property-management team, opened with one button and no password typed.
+The demo is a seeded property-management team, opened with one button and no password typed. The live app has it configured. Its visitors share one account, so they see each other's changes to the sample data.
 
 1. Create twelve users in the environment: the public demo account and the eleven teammates who appear on the seeded team. A password goes on stdin, never in a flag.
 
@@ -110,7 +113,7 @@ The demo is a seeded property-management team, opened with one button and no pas
 
 ## Optional Bedrock
 
-Bedrock is optional. The shadow-check mechanic works with hand-written questions, and a teammate can still answer them when the deputy is not connected.
+Bedrock is optional. The shadow-check mechanic works with hand-written questions, and a teammate can still answer them when the deputy is not connected. The live app's `production` environment is connected to Amazon Nova Lite (`amazon.nova-lite-v1:0`); `preview` has no model.
 
 - **Route**: `POST /api/draft-questions` (`app/api/draft-questions/route.ts`). It checks the caller's session cookie first (401 when signed out), validates the notes (40 to 4000 characters), then reserves one draft for that user through `public.claim_ai_draft()`, which returns the reservation id or null when the budget is spent (10 drafts per user per rolling 24 hours; 429). Only then does it call Bedrock. Once the model answers, the route confirms the reservation through `public.confirm_ai_draft(bigint)`, so the call counts for the day even if its reply fails to parse; when the model call throws before answering, the reservation is left unconfirmed and stops counting after two minutes, so a transient model error costs nothing while concurrent calls stay capped at ten. There is no release function and no delete grant on `ai_drafts`, so a caller cannot clear their own rows to reset the budget. A deployment URL is public, so the session check and the per-user budget are what bound who can spend.
 - **Model**: the route reads `BEDROCK_REGION` and `BEDROCK_MODEL_ID` (falling back to `AI_MODEL_ID`) and calls the model once with the task notes, asking for exactly three numbered questions. It never writes the score: the questions are filled into the form, the claimant edits or saves them, and the saved check is marked `bedrock` or `manual` (editing a drafted question makes it the claimant's own wording). The response parser drops numbering, bullets and a preamble and refuses anything that is not three questions.
@@ -169,7 +172,7 @@ aws amplifygen3 backend resume --region us-east-2
 
 to resume it before a demo. Resume runs in the background; `aws amplifygen3 app get --app amplify-your-ideas --region us-east-2 --output json` shows the backend `READY` again when it finishes.
 
-Bedrock is the one part that can cost money: it bills per token and is not part of the free tier. Question drafting and the deputy share that budget. Leave the integration unconnected to keep the run at $0; if you connect it, the per-user budget RPC limits each signed-in user to 10 model calls per 24 hours.
+Bedrock is the one part that can cost money: it bills per token and is not part of the free tier. The live app uses Amazon Nova Lite in `us-east-2`, at $0.06 per million input tokens and $0.24 per million output tokens; one measured deputy run used 246 input and 19 output tokens, about $0.00002. Question drafting and the deputy share a budget of 10 model calls per user in 24 hours, so all visitors to the demo share the demo account's 10. Leave the integration unconnected to keep a copy of the app at $0.
 
 ## Amplify skill proof
 
