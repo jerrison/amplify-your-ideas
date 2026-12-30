@@ -9,9 +9,14 @@ import { parseDeputyAnswers } from "@/lib/radar";
 const MIN_NOTES = 40;
 const MAX_NOTES = 4000;
 
+// A small model treated a place the notes already named as missing. The
+// instruction forbids that refusal. The answer still has to come from the notes.
 const INSTRUCTIONS =
   "You answer three shadow-check questions as a team's deputy. Use only the duty notes. " +
-  "Where the notes do not say, answer exactly \"Not in the notes\". Do not use outside knowledge and do not guess. " +
+  "For each question, find the words in the notes that answer it. If those words are there, answer with them. " +
+  "Do not answer \"Not in the notes\" when the notes already name the place, account, step, or fact the question asks about. " +
+  "If the notes say a deposit is made at the bank, the question \"Where is the deposit made?\" is answered at the bank, not \"Not in the notes\". " +
+  "Answer exactly \"Not in the notes\" only when the notes never mention that fact. Do not use outside knowledge and do not guess. " +
   "Each answer is one or two short sentences. " +
   "Reply with exactly three numbered lines and nothing else: no title, no preamble.";
 
@@ -133,6 +138,7 @@ export async function POST(request: Request): Promise<Response> {
       instructions: INSTRUCTIONS,
       prompt:
         `Duty notes:\n"""\n${notes}\n"""\n\n` +
+        "For each question, use the matching fact from the notes. If the notes name it, do not say Not in the notes.\n\n" +
         `Questions:\n1. ${check.question_1}\n2. ${check.question_2}\n3. ${check.question_3}`,
       temperature: 0,
       maxOutputTokens: 600,
