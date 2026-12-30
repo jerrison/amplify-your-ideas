@@ -5,7 +5,7 @@ import AuthPanel from "./AuthPanel";
 import Dashboard from "./Dashboard";
 import TeamRadar from "./TeamRadar";
 import { getBackend } from "@/lib/backend";
-import { describeDataError } from "@/lib/radar";
+import { claimDutyErrorMessage, describeClaimDutyError, describeDataError } from "@/lib/radar";
 import type {
   RadarData,
   RadarTask,
@@ -38,6 +38,7 @@ export default function RadarApp() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [radar, setRadar] = useState<RadarData | null>(null);
   const [radarLoading, setRadarLoading] = useState(false);
+  const [boardNotice, setBoardNotice] = useState<string | null>(null);
   // Bumped whenever the signed-in session changes, so a refresh that resolves
   // after sign-out cannot refill the previous user's data.
   const authEpoch = useRef(0);
@@ -97,6 +98,9 @@ export default function RadarApp() {
 
   const refreshRadar = useCallback(async (teamId: number) => {
     const epoch = authEpoch.current;
+    // Any radar refresh clears a board notice; a failed board action sets its
+    // message after its own refresh, so that message survives until the next one.
+    setBoardNotice(null);
     setRadarLoading(true);
     try {
       const { data, error } = await getBackend().rpc("team_radar", { p_team_id: teamId });
@@ -137,6 +141,7 @@ export default function RadarApp() {
     setRadar(null);
     setSelectedId(null);
     setDataError(null);
+    setBoardNotice(null);
     setAuthState("signedOut");
   };
 
@@ -330,12 +335,13 @@ export default function RadarApp() {
     if (!radar || !user) return "Open a team first.";
     try {
       const now = new Date().toISOString();
+      // The database stamps reviewed_at, so a browser clock cannot move a pass
+      // into or out of the sprint baseline.
       const { data: updated, error } = await getBackend()
         .from("attempts")
         .update({
           result,
           reviewed_by: user.id,
-          reviewed_at: now,
           updated_at: now,
         })
         .eq("id", attemptId)
@@ -348,6 +354,60 @@ export default function RadarApp() {
       }
       await refreshRadar(radar.team.id);
       void refreshTeams();
+      return null;
+    } catch {
+      return NETWORK_ERROR;
+    }
+  };
+
+  const claimDuty = async (taskId: number): Promise<string | null> => {
+    if (!radar) return "Open a team first.";
+    try {
+      const { data, error } = await getBackend().rpc("claim_duty", { p_task_id: taskId });
+      if (error) {
+        // A deleted duty is gone from the board, so reload it as well.
+        if (error.code === "P0002") {
+          await refreshRadar(radar.team.id);
+        }
+        return describeClaimDutyError(error);
+      }
+      // Refresh whether the insert won or the duty already had a live lock,
+      // so a stale board or a second tab shows the holder that is on it now.
+      await refreshRadar(radar.team.id);
+      return claimDutyErrorMessage(data);
+    } catch {
+      return NETWORK_ERROR;
+    }
+  };
+
+  const releaseDuty = async (taskId: number): Promise<string | null> => {
+    if (!radar) return "Open a team first.";
+    try {
+      const { data, error } = await getBackend().rpc("release_duty", { p_task_id: taskId });
+      if (error) {
+        return describeDataError(error, "Couldn't release that lock. Try again.");
+      }
+      if (data !== true) {
+        // Another tab may have released or passed the duty; reload so the card
+        // reflects the lock that is gone.
+        await refreshRadar(radar.team.id);
+        return "That duty is not locked any more.";
+      }
+      await refreshRadar(radar.team.id);
+      return null;
+    } catch {
+      return NETWORK_ERROR;
+    }
+  };
+
+  const startSprint = async (): Promise<string | null> => {
+    if (!radar) return "Open a team first.";
+    try {
+      const { error } = await getBackend().rpc("start_sprint", { p_team_id: radar.team.id });
+      if (error) {
+        return describeDataError(error, "Couldn't start the sprint. Try again.");
+      }
+      await refreshRadar(radar.team.id);
       return null;
     } catch {
       return NETWORK_ERROR;
@@ -424,6 +484,11 @@ export default function RadarApp() {
             onUpdateCheck={updateCheck}
             onSubmitAttempt={submitAttempt}
             onReview={reviewAttempt}
+            onClaimDuty={claimDuty}
+            onReleaseDuty={releaseDuty}
+            onStartSprint={startSprint}
+            notice={boardNotice}
+            onNotice={setBoardNotice}
           />
         ) : (
           <main className="flex flex-1 items-center justify-center px-4 py-12">

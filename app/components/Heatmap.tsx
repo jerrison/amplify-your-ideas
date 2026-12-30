@@ -35,7 +35,9 @@ export default function Heatmap({ rows, members, summary }: Props) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+    // "relative" keeps the visually hidden cell labels inside this scroll box;
+    // without it they sit against the page and widen it past the window.
+    <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">
           Risk heatmap: each critical duty against each team member
