@@ -1,21 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { backendConfigured, getBackend } from "@/lib/backend";
-import {
-  DEMO_EMAIL,
-  DEMO_PASSWORD,
-  demoConfigured,
-  describeAuthError,
-} from "@/lib/radar";
+import { backendConfigured, enterDemo, getBackend, leaveDemo } from "@/lib/backend";
+import { describeAuthError } from "@/lib/radar";
 
 type Mode = "signIn" | "signUp";
 
 type Props = {
+  demoAvailable: boolean;
   onAuthenticated: () => Promise<void>;
 };
 
-export default function AuthPanel({ onAuthenticated }: Props) {
+export default function AuthPanel({ demoAvailable, onAuthenticated }: Props) {
   const [mode, setMode] = useState<Mode>("signIn");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,7 +21,6 @@ export default function AuthPanel({ onAuthenticated }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const configured = backendConfigured();
-  const demo = demoConfigured();
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -55,6 +50,9 @@ export default function AuthPanel({ onAuthenticated }: Props) {
 
     setBusy(true);
     try {
+      // A demo visit that could not reopen still marks this browser, and the
+      // demo would win over the account signing in here.
+      leaveDemo();
       const backend = getBackend();
       if (mode === "signUp") {
         const { data, error: signUpError } = await backend.auth.signUp.email({
@@ -97,17 +95,8 @@ export default function AuthPanel({ onAuthenticated }: Props) {
     setNotice(null);
     setDemoBusy(true);
     try {
-      const { error: signInError } = await getBackend().auth.signIn.email({
-        email: DEMO_EMAIL,
-        password: DEMO_PASSWORD,
-      });
-      if (signInError) {
-        setError(
-          describeAuthError(
-            signInError,
-            "The demo account isn't ready yet. Create your own account instead.",
-          ),
-        );
+      if (!(await enterDemo())) {
+        setError("The demo account isn't ready yet. Create your own account instead.");
         return;
       }
       await onAuthenticated();
@@ -141,7 +130,7 @@ export default function AuthPanel({ onAuthenticated }: Props) {
           </p>
         )}
 
-        {demo && configured && (
+        {demoAvailable && configured && (
           <div className="mb-6 rounded-xl border border-border bg-surface p-4">
             <p className="text-sm font-medium">Just looking? Open the demo team.</p>
             <p className="mt-1 text-sm leading-6 text-muted">

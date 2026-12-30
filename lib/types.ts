@@ -4,6 +4,14 @@ export type SessionUser = {
   email: string;
 };
 
+// What POST /api/demo-session answers: a short-lived Data API token and its
+// remaining life in seconds.
+export type DemoSession = {
+  token: string;
+  expiresIn: number;
+  user: SessionUser;
+};
+
 export type RiskLevel = "high" | "medium" | "low";
 export type AttemptResult = "pending" | "passed" | "failed";
 export type AttemptKind = "peer" | "deputy";

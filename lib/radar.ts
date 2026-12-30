@@ -1,15 +1,5 @@
 import type { AttemptResult, CellState, DeputyState, RadarData, RadarTask, RiskLevel } from "./types";
 
-// The demo account is public by design: these values are inlined in the
-// browser bundle so the "Try the demo" button can sign in without a password.
-// Point them at a demo-only account, never at a real person's login.
-export const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "";
-export const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "";
-
-export function demoConfigured(): boolean {
-  return Boolean(DEMO_EMAIL && DEMO_PASSWORD);
-}
-
 export function riskLevel(busFactor: number, goal: number): RiskLevel {
   if (busFactor <= 1) return "high";
   if (busFactor >= goal) return "low";

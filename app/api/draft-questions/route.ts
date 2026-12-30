@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
-import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { generateText } from "ai";
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
 import { parseDraftedQuestions } from "@/lib/radar";
+import { callerToken } from "@/lib/server-session";
 
 const MIN_SOP = 40;
 const MAX_SOP = 4000;
@@ -36,13 +35,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // The route is public on a deployed environment, so it checks the caller's
   // session before spending anything on the model.
-  const auth = createServerAuth({
-    baseUrl: `${url}/auth`,
-    publishableKey: key,
-    cookies: await cookies(),
-  });
-  const { data: sessionData } = await auth.getSession();
-  const token = sessionData.session?.access_token;
+  const token = await callerToken(url, key);
   if (!token) {
     return fail(401, "Sign in before drafting questions.");
   }

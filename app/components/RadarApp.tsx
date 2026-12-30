@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AuthPanel from "./AuthPanel";
 import Dashboard from "./Dashboard";
 import TeamRadar from "./TeamRadar";
-import { getBackend } from "@/lib/backend";
+import { currentUser, endSession, getBackend } from "@/lib/backend";
 import { claimDutyErrorMessage, describeClaimDutyError, describeDataError } from "@/lib/radar";
 import type {
   RadarData,
@@ -30,7 +30,7 @@ function toSessionUser(
   };
 }
 
-export default function RadarApp() {
+export default function RadarApp({ demoAvailable }: { demoAvailable: boolean }) {
   const [authState, setAuthState] = useState<AuthState>("checking");
   const [user, setUser] = useState<SessionUser | null>(null);
   const [teams, setTeams] = useState<RadarTeamCard[] | null>(null);
@@ -45,8 +45,7 @@ export default function RadarApp() {
 
   const readSession = useCallback(async () => {
     try {
-      const { data: sessionData } = await getBackend().auth.getSession();
-      const signedIn = toSessionUser(sessionData.session?.user ?? null);
+      const signedIn = toSessionUser(await currentUser());
       authEpoch.current += 1;
       setUser(signedIn);
       setAuthState(signedIn ? "signedIn" : "signedOut");
@@ -60,10 +59,10 @@ export default function RadarApp() {
   useEffect(() => {
     let active = true;
     Promise.resolve()
-      .then(() => getBackend().auth.getSession())
-      .then(({ data: sessionData }) => {
+      .then(currentUser)
+      .then((sessionUser) => {
         if (!active) return;
-        const signedIn = toSessionUser(sessionData.session?.user ?? null);
+        const signedIn = toSessionUser(sessionUser);
         authEpoch.current += 1;
         setUser(signedIn);
         setAuthState(signedIn ? "signedIn" : "signedOut");
@@ -126,7 +125,7 @@ export default function RadarApp() {
 
   const signOut = async () => {
     try {
-      const { error } = await getBackend().auth.signOut();
+      const { error } = await endSession();
       if (error) {
         setDataError(describeDataError(error, "Couldn't sign out. Try again."));
         return;
@@ -423,7 +422,7 @@ export default function RadarApp() {
   }
 
   if (authState === "signedOut" || !user) {
-    return <AuthPanel onAuthenticated={readSession} />;
+    return <AuthPanel demoAvailable={demoAvailable} onAuthenticated={readSession} />;
   }
 
   return (
