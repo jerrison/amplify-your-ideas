@@ -1,4 +1,4 @@
-import type { AttemptResult, CellState, RadarData, RadarTask, RiskLevel } from "./types";
+import type { AttemptResult, CellState, DeputyState, RadarData, RadarTask, RiskLevel } from "./types";
 
 // The demo account is public by design: these values are inlined in the
 // browser bundle so the "Try the demo" button can sign in without a password.
@@ -35,6 +35,19 @@ export function cellLabel(state: CellState): string {
       return "Shadow check not passed yet";
     default:
       return "Not checked";
+  }
+}
+
+export function deputyColumnLabel(state: DeputyState): string {
+  switch (state) {
+    case "passed":
+      return "Passed";
+    case "pending":
+      return "Waiting";
+    case "failed":
+      return "Not passed";
+    default:
+      return "Not run";
   }
 }
 
@@ -120,8 +133,13 @@ export function buildPlan(radar: RadarData): PlanItem[] {
     if (task.bus_factor >= summary.goal) continue;
     const taken = new Set(
       task.attempts
-        .filter((attempt) => attempt.result === "passed" || attempt.result === "pending")
-        .map((attempt) => attempt.peer_id),
+        .filter(
+          (attempt) =>
+            attempt.kind !== "deputy" &&
+            (attempt.result === "passed" || attempt.result === "pending"),
+        )
+        .map((attempt) => attempt.peer_id)
+        .filter((peerId): peerId is string => peerId !== null),
     );
     if (task.lock) taken.add(task.lock.holder_id);
     const inProgress = task.attempts
@@ -167,7 +185,7 @@ export function buildCrossTrainingPlan(radar: RadarData): string {
   );
   lines.push("");
   lines.push(
-    `A task's bus factor is 1 plus the number of teammates who passed its shadow check. A task is covered at ${summary.goal} verified people.`,
+    `A task's bus factor is 1 plus the number of teammates who passed its shadow check, plus 1 when a deputy's answers were passed. A task is covered at ${summary.goal}.`,
   );
   lines.push("");
   lines.push("## Team");
@@ -225,6 +243,8 @@ export function buildCrossTrainingPlan(radar: RadarData): string {
 }
 
 const MAX_DRAFT_QUESTION = 500;
+const MAX_DEPUTY_ANSWER = 2000;
+const NOT_IN_THE_NOTES = "Not in the notes";
 
 // Models add numbering, bullets, a preamble or quotes; keep only the question
 // text so the three fields can be saved as they are. Numbered or bulleted lines
@@ -247,6 +267,33 @@ export function parseDraftedQuestions(text: string): string[] | null {
     .filter((line) => line.length >= 3);
   if (questions.length < 3) return null;
   return questions.slice(0, 3).map((line) => line.slice(0, MAX_DRAFT_QUESTION));
+}
+
+function deputyAnswerLine(line: string): string {
+  const text = line
+    .replace(/^(?:[-*•]|\d+[.)]|[a-c][.)])\s+/i, "")
+    .replace(/^["\u201c](.*)["\u201d]$/, "$1")
+    .trim();
+  if (/^not in the notes\.?$/i.test(text)) return NOT_IN_THE_NOTES;
+  return text.slice(0, MAX_DEPUTY_ANSWER);
+}
+
+// A numbered or bulleted reply is a list. It is kept only when it has exactly
+// three marked lines. Fewer would store a preamble; more would let a sub-bullet
+// shift the later answers. An unnumbered reply is kept only when it is exactly
+// three lines. The refusal phrase is shorter than a question, so it is still kept.
+export function parseDeputyAnswers(text: string): string[] | null {
+  const raw = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const marked = raw.filter((line) => /^(?:[-*•]|\d+[.)]|[a-c][.)])\s+/i.test(line));
+  const source = marked.length > 0 ? marked : raw;
+  if (marked.length > 0 && marked.length !== 3) return null;
+  if (marked.length === 0 && raw.length !== 3) return null;
+  const answers = source.map(deputyAnswerLine).filter((line) => line.length >= 1);
+  if (answers.length !== 3) return null;
+  return answers;
 }
 
 export function formatDate(value: string | null): string {

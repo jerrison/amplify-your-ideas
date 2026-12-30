@@ -26,6 +26,7 @@ const emails = {
   b: `check-rls-b-${stamp}@example.com`,
   c: `check-rls-c-${stamp}@example.com`,
   d: `check-rls-d-${stamp}@example.com`,
+  e: `check-rls-e-${stamp}@example.com`,
 };
 const failures = [];
 
@@ -146,6 +147,7 @@ try {
     ["claim_duty", () => anon.rpc("claim_duty", { p_task_id: 1 })],
     ["release_duty", () => anon.rpc("release_duty", { p_task_id: 1 })],
     ["start_sprint", () => anon.rpc("start_sprint", { p_team_id: teamId })],
+    ["record_deputy_attempt", () => anon.rpc("record_deputy_attempt", { p_draft_id: 1, p_check_id: 1, p_answer_1: "a", p_answer_2: "b", p_answer_3: "c" })],
   ]) {
     const result = await call();
     check(`signed-out ${name} is refused with 42501`, result.error?.code === "42501", errorText(result.error));
@@ -711,6 +713,256 @@ try {
     errorText(radarAfterFuture.error) || JSON.stringify({ busFactor: taskById(radarAfterFuture.data, task4Id)?.bus_factor, summary: radarAfterFuture.data?.summary }),
   );
 
+  // Counted deputy: no direct write, a non-member is refused, and a passed
+  // deputy adds exactly 1. A pending or failed deputy adds 0. The goal stays
+  // least(3, greatest(members, 2)), which is 3 for this three-member team.
+  const deputyNotes = "Export the owner statements from the property system, check the trust account before sending, and email owners by the 5th. Tell an owner who asks about a charge to look at the ledger line.";
+  const task5 = await a.backend
+    .from("tasks")
+    .insert({ team_id: teamId, title: "Deputy score duty", notes: deputyNotes })
+    .select("id, owner_id")
+    .single();
+  const task5Id = task5.data?.id;
+  check("owner adds a duty for the deputy score", !task5.error && task5.data?.owner_id === a.id, errorText(task5.error));
+  const check5 = await a.backend
+    .from("shadow_checks")
+    .insert({
+      task_id: task5Id,
+      team_id: teamId,
+      question_1: "Where do you export the owner statements?",
+      question_2: "Which account do you check before sending?",
+      question_3: "What do you tell an owner who asks about a charge?",
+    })
+    .select("id")
+    .single();
+  const check5Id = check5.data?.id;
+  check("claimant writes the deputy duty's shadow check", !check5.error && typeof check5Id === "number", errorText(check5.error));
+  if (!task5Id || !check5Id) throw new Error("cannot continue without the deputy duty");
+
+  const directDeputy = await b.backend
+    .from("attempts")
+    .insert({
+      check_id: check5Id,
+      task_id: task5Id,
+      team_id: teamId,
+      kind: "deputy",
+      peer_id: null,
+      answer_1: "a",
+      answer_2: "b",
+      answer_3: "c",
+    })
+    .select("id");
+  check("no direct insert of a deputy row", directDeputy.error?.code === "42501", errorText(directDeputy.error));
+  const kindUpdate = await b.backend
+    .from("attempts")
+    .update({ kind: "deputy", peer_id: null })
+    .eq("id", attempt1Id)
+    .select("id");
+  check(
+    "no direct update that turns a peer row into a deputy row",
+    kindUpdate.error?.code === "42501" || (!kindUpdate.error && (kindUpdate.data ?? []).length === 0),
+    errorText(kindUpdate.error) || JSON.stringify(kindUpdate.data),
+  );
+
+  const dClaimDraft = await d.backend.rpc("claim_ai_draft");
+  const dDraftId = dClaimDraft.data;
+  check("non-member can reserve their own draft", !dClaimDraft.error && typeof dDraftId === "number", errorText(dClaimDraft.error));
+  const dConfirm = await d.backend.rpc("confirm_ai_draft", { p_id: dDraftId });
+  check("non-member can spend their own draft", !dConfirm.error && dConfirm.data === true, errorText(dConfirm.error) || JSON.stringify(dConfirm.data));
+  const dDeputy = await d.backend.rpc("record_deputy_attempt", {
+    p_draft_id: dDraftId,
+    p_check_id: check5Id,
+    p_answer_1: "Outside",
+    p_answer_2: "Outside",
+    p_answer_3: "Outside",
+  });
+  check("non-member cannot run the deputy", dDeputy.error?.code === "42501", errorText(dDeputy.error) || JSON.stringify(dDeputy.data));
+  const deputyRowsAfterOutsider = await a.backend.from("attempts").select("id").eq("check_id", check5Id);
+  check(
+    "a refused non-member leaves no deputy row",
+    !deputyRowsAfterOutsider.error && (deputyRowsAfterOutsider.data ?? []).length === 0,
+    errorText(deputyRowsAfterOutsider.error) || JSON.stringify(deputyRowsAfterOutsider.data),
+  );
+
+  const beforeDeputy = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const beforeScore = taskById(beforeDeputy.data, task5Id)?.bus_factor;
+  const goalBefore = beforeDeputy.data?.summary?.goal;
+  check("deputy duty starts at bus factor 1", beforeScore === 1, JSON.stringify(beforeScore));
+  check("goal stays least(3, greatest(members, 2))", goalBefore === 3, JSON.stringify(beforeDeputy.data?.summary));
+  const heatBefore = (beforeDeputy.data?.heatmap ?? []).find((row) => Number(row.task_id) === Number(task5Id));
+  check("heatmap deputy column is Not run before a deputy answers", heatBefore?.deputy === "none", JSON.stringify(heatBefore?.deputy));
+
+  const cDraft = await c.backend.rpc("claim_ai_draft");
+  const cDraftId = cDraft.data;
+  const cSpent = await c.backend.rpc("confirm_ai_draft", { p_id: cDraftId });
+  check("member spends a draft before recording a deputy", !cSpent.error && cSpent.data === true, errorText(cSpent.error));
+  const unspent = await c.backend.rpc("claim_ai_draft");
+  const recordedUnspent = await c.backend.rpc("record_deputy_attempt", {
+    p_draft_id: unspent.data,
+    p_check_id: check5Id,
+    p_answer_1: "Not spent",
+    p_answer_2: "Not spent",
+    p_answer_3: "Not spent",
+  });
+  check("an unspent reservation cannot record a deputy", recordedUnspent.error?.code === "42501", errorText(recordedUnspent.error) || JSON.stringify(recordedUnspent.data));
+  const recorded = await c.backend.rpc("record_deputy_attempt", {
+    p_draft_id: cDraftId,
+    p_check_id: check5Id,
+    p_answer_1: "The property system",
+    p_answer_2: "The trust account",
+    p_answer_3: "Point to the ledger line",
+  });
+  check(
+    "a member records a pending deputy from a spent draft",
+    !recorded.error && recorded.data?.kind === "deputy" && recorded.data?.result === "pending" && recorded.data?.peer_id === null,
+    errorText(recorded.error) || JSON.stringify(recorded.data),
+  );
+  const deputyId = recorded.data?.id;
+  const pendingRadar = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const pendingHeat = (pendingRadar.data?.heatmap ?? []).find((row) => Number(row.task_id) === Number(task5Id));
+  check(
+    "a pending deputy adds 0 and the heatmap says waiting",
+    taskById(pendingRadar.data, task5Id)?.bus_factor === 1 && pendingHeat?.deputy === "pending",
+    JSON.stringify({ score: taskById(pendingRadar.data, task5Id)?.bus_factor, deputy: pendingHeat?.deputy }),
+  );
+  const memberReview = await c.backend
+    .from("attempts")
+    .update({ result: "passed", reviewed_by: c.id, reviewed_at: new Date().toISOString() })
+    .eq("id", deputyId)
+    .select("id");
+  check(
+    "a member who is not the claimant or team owner cannot review the deputy",
+    !memberReview.error && (memberReview.data ?? []).length === 0,
+    errorText(memberReview.error) || JSON.stringify(memberReview.data),
+  );
+  const failedDeputy = await a.backend
+    .from("attempts")
+    .update({ result: "failed", reviewed_by: a.id, reviewed_at: new Date().toISOString() })
+    .eq("id", deputyId)
+    .select("result");
+  check("claimant marks the deputy not passed", !failedDeputy.error && failedDeputy.data?.[0]?.result === "failed", errorText(failedDeputy.error));
+  const failedRadar = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const failedDeputyHeat = (failedRadar.data?.heatmap ?? []).find((row) => Number(row.task_id) === Number(task5Id));
+  check(
+    "a failed deputy adds 0 and the heatmap says not passed",
+    taskById(failedRadar.data, task5Id)?.bus_factor === 1 && failedDeputyHeat?.deputy === "failed",
+    JSON.stringify({ score: taskById(failedRadar.data, task5Id)?.bus_factor, deputy: failedDeputyHeat?.deputy }),
+  );
+  const e = await signUpUser("e", emails.e);
+  const eJoined = await e.backend.rpc("join_team", { code });
+  if (eJoined.error) throw new Error(`race member: ${errorText(eJoined.error)}`);
+  const raceDraftC = await c.backend.rpc("claim_ai_draft");
+  await c.backend.rpc("confirm_ai_draft", { p_id: raceDraftC.data });
+  const raceDraftE = await e.backend.rpc("claim_ai_draft");
+  await e.backend.rpc("confirm_ai_draft", { p_id: raceDraftE.data });
+  const [raceC, raceE] = await Promise.all([
+    c.backend.rpc("record_deputy_attempt", {
+      p_draft_id: raceDraftC.data,
+      p_check_id: check5Id,
+      p_answer_1: "First export",
+      p_answer_2: "First account",
+      p_answer_3: "First silence",
+    }),
+    e.backend.rpc("record_deputy_attempt", {
+      p_draft_id: raceDraftE.data,
+      p_check_id: check5Id,
+      p_answer_1: "Second export",
+      p_answer_2: "Second account",
+      p_answer_3: "Second silence",
+    }),
+  ]);
+  const raceWinner = raceC.error ? raceE : raceC;
+  const raceLoser = raceC.error ? raceC : raceE;
+  const raceStored = await a.backend
+    .from("attempts")
+    .select("answer_1, answer_2, answer_3, result")
+    .eq("id", deputyId);
+  const raceAnswers = raceStored.data?.[0];
+  const raceSet = raceAnswers?.answer_1?.startsWith("First")
+    ? "First"
+    : raceAnswers?.answer_1?.startsWith("Second")
+      ? "Second"
+      : "";
+  check(
+    "one overlapping deputy rerun is stored and the other is refused",
+    !raceWinner.error &&
+      raceWinner.data?.result === "pending" &&
+      raceLoser.error?.code === "WRITE_CONFLICT" &&
+      raceSet !== "" &&
+      raceAnswers?.answer_2?.startsWith(raceSet) &&
+      raceAnswers?.answer_3?.startsWith(raceSet),
+    JSON.stringify({
+      winner: errorText(raceWinner.error) || raceWinner.data?.answer_1,
+      loser: errorText(raceLoser.error) || raceLoser.data?.answer_1,
+      stored: raceAnswers,
+    }),
+  );
+  const failedAgain = await a.backend
+    .from("attempts")
+    .update({ result: "failed", reviewed_by: a.id, reviewed_at: new Date().toISOString() })
+    .eq("id", deputyId)
+    .select("result");
+  check(
+    "the raced deputy is marked not passed again so a later rerun can reopen it",
+    !failedAgain.error && failedAgain.data?.[0]?.result === "failed",
+    errorText(failedAgain.error),
+  );
+  const cDraftAgain = await c.backend.rpc("claim_ai_draft");
+  await c.backend.rpc("confirm_ai_draft", { p_id: cDraftAgain.data });
+  const reopened = await c.backend.rpc("record_deputy_attempt", {
+    p_draft_id: cDraftAgain.data,
+    p_check_id: check5Id,
+    p_answer_1: "Property system reports",
+    p_answer_2: "The trust account",
+    p_answer_3: "The ledger line",
+  });
+  check(
+    "a failed deputy is re-opened as pending with the new answers",
+    !reopened.error && reopened.data?.id === deputyId && reopened.data?.result === "pending" && reopened.data?.answer_1 === "Property system reports",
+    errorText(reopened.error) || JSON.stringify(reopened.data),
+  );
+  const passedDeputy = await a.backend
+    .from("attempts")
+    .update({ result: "passed", reviewed_by: a.id, reviewed_at: new Date().toISOString() })
+    .eq("id", deputyId)
+    .select("result, reviewed_by");
+  check(
+    "claimant passes the deputy",
+    !passedDeputy.error && passedDeputy.data?.[0]?.result === "passed" && passedDeputy.data?.[0]?.reviewed_by === a.id,
+    errorText(passedDeputy.error),
+  );
+  const passedRadar = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const passedHeat = (passedRadar.data?.heatmap ?? []).find((row) => Number(row.task_id) === Number(task5Id));
+  const deputyAttempt = taskById(passedRadar.data, task5Id)?.attempts?.find((row) => row.kind === "deputy");
+  check(
+    "a passed deputy adds exactly 1 when counted",
+    taskById(passedRadar.data, task5Id)?.bus_factor === 2 && passedHeat?.deputy === "passed" && deputyAttempt?.peer_name === "Deputy",
+    JSON.stringify({ score: taskById(passedRadar.data, task5Id)?.bus_factor, deputy: passedHeat?.deputy, name: deputyAttempt?.peer_name }),
+  );
+  check("passing a deputy does not change the goal", passedRadar.data?.summary?.goal === 3, JSON.stringify(passedRadar.data?.summary?.goal));
+  const secondPass = await c.backend.rpc("record_deputy_attempt", {
+    p_draft_id: cDraftId,
+    p_check_id: check5Id,
+    p_answer_1: "Again",
+    p_answer_2: "Again",
+    p_answer_3: "Again",
+  });
+  check(
+    "a passed deputy cannot be recorded again",
+    secondPass.error?.code === "WRITE_CONFLICT",
+    errorText(secondPass.error) || JSON.stringify(secondPass.data),
+  );
+  const editDeputy = await c.backend
+    .from("attempts")
+    .update({ answer_1: "Edited by the member" })
+    .eq("id", deputyId)
+    .select("id");
+  check(
+    "a member cannot edit a deputy row directly",
+    !editDeputy.error && (editDeputy.data ?? []).length === 0,
+    errorText(editDeputy.error) || JSON.stringify(editDeputy.data),
+  );
+
   // Task and team edits stay with their owners.
   const bEditTask = await b.backend
     .from("tasks")
@@ -818,6 +1070,7 @@ try {
   if (emails.b) console.log(`test user: ${emails.b}`);
   if (emails.c) console.log(`test user: ${emails.c}`);
   if (emails.d) console.log(`test user: ${emails.d}`);
+  if (emails.e) console.log(`test user: ${emails.e}`);
   console.log(
     failures.length === 0
       ? "OK: all row-level security checks passed."
@@ -829,6 +1082,7 @@ try {
       `  aws amplifygen3 local backend user delete --email ${emails.b} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.c} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.d} --yes\n` +
+      `  aws amplifygen3 local backend user delete --email ${emails.e} --yes\n` +
       "(with a deployed preview backend, use `aws amplifygen3 backend user delete --env preview --region us-east-1 --email <email> --yes`.)",
   );
   process.exitCode = failures.length === 0 ? 0 : 1;

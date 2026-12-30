@@ -1,7 +1,7 @@
 "use client";
 
-import { cellLabel, riskLabel } from "@/lib/radar";
-import type { CellState, HeatmapRow, RadarMember, TeamSummary } from "@/lib/types";
+import { cellLabel, deputyColumnLabel, riskLabel } from "@/lib/radar";
+import type { CellState, DeputyState, HeatmapRow, RadarMember, TeamSummary } from "@/lib/types";
 
 type Props = {
   rows: HeatmapRow[];
@@ -25,6 +25,13 @@ const CELL_GLYPH: Record<CellState, string> = {
   none: "—",
 };
 
+const DEPUTY_STYLE: Record<DeputyState, string> = {
+  passed: CELL_STYLE.verified,
+  pending: CELL_STYLE.pending,
+  failed: CELL_STYLE.failed,
+  none: CELL_STYLE.none,
+};
+
 export default function Heatmap({ rows, members, summary }: Props) {
   if (rows.length === 0) {
     return (
@@ -40,7 +47,7 @@ export default function Heatmap({ rows, members, summary }: Props) {
     <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">
-          Risk heatmap: each critical duty against each team member
+          Risk heatmap: each critical duty against each team member, plus a Deputy column
         </caption>
         <thead>
           <tr className="border-b border-border">
@@ -59,6 +66,9 @@ export default function Heatmap({ rows, members, summary }: Props) {
                 </span>
               </th>
             ))}
+            <th scope="col" className="px-2 py-2.5 text-center text-xs font-semibold text-muted">
+              Deputy
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -86,6 +96,15 @@ export default function Heatmap({ rows, members, summary }: Props) {
                   </span>
                 </td>
               ))}
+              <td className="px-1.5 py-2 text-center align-middle">
+                <span
+                  title={`${row.title} — Deputy: ${deputyColumnLabel(row.deputy)}`}
+                  className={`inline-flex min-w-16 items-center justify-center rounded-md px-2 py-1 text-xs font-medium ${DEPUTY_STYLE[row.deputy]}`}
+                >
+                  <span aria-hidden="true">{deputyColumnLabel(row.deputy)}</span>
+                  <span className="sr-only">Deputy: {deputyColumnLabel(row.deputy)}</span>
+                </span>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -107,6 +126,10 @@ export default function Heatmap({ rows, members, summary }: Props) {
         <span className="inline-flex items-center gap-1.5">
           <span className={`rounded-sm px-1.5 py-0.5 ${CELL_STYLE.failed}`}>Not passed</span>
           not passed yet
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className={`rounded-sm px-1.5 py-0.5 ${CELL_STYLE.none}`}>Not run</span>
+          deputy has not answered
         </span>
       </div>
     </div>

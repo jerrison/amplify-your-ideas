@@ -23,6 +23,7 @@ type Props = {
   ) => Promise<string | null>;
   onSubmitAttempt: (task: RadarTask, answers: QuestionSet) => Promise<string | null>;
   onReview: (attemptId: number, result: "passed" | "failed") => Promise<string | null>;
+  onRefresh: () => Promise<void>;
 };
 
 const MIN_NOTES_FOR_DRAFT = 40;
@@ -392,7 +393,9 @@ function AttemptRow({ attempt, checkQuestions, canReview, onReview }: AttemptRow
             {busy === "failed" ? "Marking not passed…" : "Mark not passed"}
           </button>
           <span className="text-xs text-muted">
-            Passing adds {attempt.peer_name} to this task&apos;s bus factor.
+            {attempt.kind === "deputy"
+              ? "Passing adds the deputy to this task's bus factor."
+              : `Passing adds ${attempt.peer_name} to this task's bus factor.`}
           </span>
         </div>
       )}
@@ -410,6 +413,121 @@ function AttemptRow({ attempt, checkQuestions, canReview, onReview }: AttemptRow
   );
 }
 
+function DeputyPanel({
+  task,
+  canReview,
+  primary,
+  onReview,
+  onRefresh,
+}: {
+  task: RadarTask;
+  canReview: boolean;
+  primary: boolean;
+  onReview: (attemptId: number, result: "passed" | "failed") => Promise<string | null>;
+  onRefresh: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const check = task.check;
+  const deputy = task.attempts.find((attempt) => attempt.kind === "deputy") ?? null;
+  const checkQuestions: QuestionSet = check
+    ? [check.question_1, check.question_2, check.question_3]
+    : ["", "", ""];
+
+  const run = async () => {
+    if (busy || !check) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/deputy-answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId: task.id }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { error?: unknown };
+      if (!response.ok) {
+        // A 409 means another submit already stored the deputy. Refresh so
+        // the stale card hides Run deputy instead of spending another draft.
+        if (response.status === 409) {
+          try {
+            await onRefresh();
+          } catch {
+            // The error below still tells the member why the run stopped.
+          }
+        }
+        setError(
+          typeof payload.error === "string" ? payload.error : "Couldn't run the deputy. Try again.",
+        );
+        return;
+      }
+      await onRefresh();
+    } catch {
+      setError("Couldn't run the deputy. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const notes = task.notes.trim();
+  const notesReady = notes.length >= 40 && notes.length <= 4000;
+  const canRun =
+    Boolean(check) && notesReady && deputy?.result !== "pending" && deputy?.result !== "passed";
+
+  // The approved scope counts a passed deputy, so this panel is not marked Practice.
+  const runClass = primary
+    ? "mt-2 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
+    : "mt-2 rounded-lg bg-surface px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-surface-muted disabled:opacity-60";
+
+  return (
+    <section aria-label="Deputy" className="border-t border-border pt-4">
+      <h4 className="text-sm font-semibold">Deputy</h4>
+      {!check && (
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Save the shadow check before running the deputy.
+        </p>
+      )}
+      {check && !notesReady && (
+        <p className="mt-2 text-sm leading-6 text-muted">
+          {notes.length < 40
+            ? "Write at least 40 characters of duty notes before running the deputy."
+            : "Keep the duty notes to 4000 characters or fewer before running the deputy."}
+        </p>
+      )}
+      {check && notesReady && !deputy && (
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Any member can ask the deputy to answer these three questions from the duty notes. The
+          claimant or the team owner passes or fails the answers.
+        </p>
+      )}
+      {deputy && (
+        <ul className="mt-2 space-y-2">
+          <AttemptRow
+            attempt={deputy}
+            checkQuestions={checkQuestions}
+            canReview={canReview && deputy.result === "pending"}
+            onReview={onReview}
+          />
+        </ul>
+      )}
+      {canRun && (
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={busy}
+          className={runClass}
+        >
+          {busy ? "Running deputy…" : deputy?.result === "failed" ? "Run deputy again" : "Run deputy"}
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function TaskCard({
   task,
   viewer,
@@ -419,6 +537,7 @@ export default function TaskCard({
   onUpdateCheck,
   onSubmitAttempt,
   onReview,
+  onRefresh,
 }: Props) {
   const [editingCheck, setEditingCheck] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -555,6 +674,14 @@ export default function TaskCard({
           )}
         </section>
 
+        <DeputyPanel
+          task={task}
+          canReview={isClaimant || isTeamOwner}
+          primary={isClaimant && !editingCheck}
+          onReview={onReview}
+          onRefresh={onRefresh}
+        />
+
         {check && !isClaimant && (
           <section aria-label="Attempt this shadow check" className="border-t border-border pt-4">
             {ownAttempt?.result === "passed" && (
@@ -619,11 +746,13 @@ export default function TaskCard({
           </section>
         )}
 
-        {check && task.attempts.length > 0 && (
+        {check && task.attempts.some((attempt) => attempt.kind !== "deputy") && (
           <section aria-label="Attempts" className="border-t border-border pt-4">
-            <h4 className="text-sm font-semibold">Attempts ({task.attempts.length})</h4>
+            <h4 className="text-sm font-semibold">
+              Attempts ({task.attempts.filter((attempt) => attempt.kind !== "deputy").length})
+            </h4>
             <ul className="mt-2 space-y-2">
-              {task.attempts.map((attempt) => {
+              {task.attempts.filter((attempt) => attempt.kind !== "deputy").map((attempt) => {
                 const canReview =
                   attempt.result === "pending" &&
                   viewer.id !== attempt.peer_id &&

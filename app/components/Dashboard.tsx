@@ -222,7 +222,7 @@ export default function Dashboard({ user, teams, onOpen, onCreate, onJoin }: Pro
 
                 <div className="mt-3">
                   <div className="flex items-baseline justify-between text-xs">
-                    <span className="text-muted">Coverage toward {summary.goal} verified people</span>
+                    <span className="text-muted">Coverage toward {summary.goal}, counting a passed deputy</span>
                     <span className="font-semibold">{summary.coverage_percent}%</span>
                   </div>
                   <div
