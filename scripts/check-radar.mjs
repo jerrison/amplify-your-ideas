@@ -308,6 +308,12 @@ check(
   ) === null,
 );
 check(
+  "a sub-bullet under a numbered deputy answer is refused",
+  parseDeputyAnswers(
+    "1. Export from the property system.\n  - from the owner portal\n2. The trust account.\n3. Not in the notes.",
+  ) === null,
+);
+check(
   "an unnumbered deputy reply is kept only when it is exactly three lines",
   JSON.stringify(parseDeputyAnswers("The property system.\nThe trust account.\nThe broker.")) ===
     JSON.stringify(["The property system.", "The trust account.", "The broker."]) &&

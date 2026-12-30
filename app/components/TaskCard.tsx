@@ -446,6 +446,15 @@ function DeputyPanel({
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: unknown };
       if (!response.ok) {
+        // A 409 means another submit already stored the deputy. Refresh so
+        // the stale card hides Run deputy instead of spending another draft.
+        if (response.status === 409) {
+          try {
+            await onRefresh();
+          } catch {
+            // The error below still tells the member why the run stopped.
+          }
+        }
         setError(
           typeof payload.error === "string" ? payload.error : "Couldn't run the deputy. Try again.",
         );

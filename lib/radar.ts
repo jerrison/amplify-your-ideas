@@ -278,10 +278,10 @@ function deputyAnswerLine(line: string): string {
   return text.slice(0, MAX_DEPUTY_ANSWER);
 }
 
-// A numbered or bulleted reply is a list. Fewer than three marked lines is
-// incomplete, so a preamble must not be stored as an answer. An unnumbered
-// reply is kept only when it is exactly three lines. The refusal phrase is
-// shorter than a question, so it is still kept.
+// A numbered or bulleted reply is a list. It is kept only when it has exactly
+// three marked lines. Fewer would store a preamble; more would let a sub-bullet
+// shift the later answers. An unnumbered reply is kept only when it is exactly
+// three lines. The refusal phrase is shorter than a question, so it is still kept.
 export function parseDeputyAnswers(text: string): string[] | null {
   const raw = text
     .split(/\r?\n/)
@@ -289,11 +289,11 @@ export function parseDeputyAnswers(text: string): string[] | null {
     .filter(Boolean);
   const marked = raw.filter((line) => /^(?:[-*•]|\d+[.)]|[a-c][.)])\s+/i.test(line));
   const source = marked.length > 0 ? marked : raw;
-  if (marked.length > 0 && marked.length < 3) return null;
+  if (marked.length > 0 && marked.length !== 3) return null;
   if (marked.length === 0 && raw.length !== 3) return null;
   const answers = source.map(deputyAnswerLine).filter((line) => line.length >= 1);
-  if (answers.length < 3) return null;
-  return answers.slice(0, 3);
+  if (answers.length !== 3) return null;
+  return answers;
 }
 
 export function formatDate(value: string | null): string {

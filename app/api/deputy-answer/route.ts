@@ -119,6 +119,21 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  // A stale card must not spend a draft or call the model when a deputy is
+  // already waiting or has passed. A failed row can still be rerun.
+  const { data: deputies, error: deputyError } = await backend
+    .from("attempts")
+    .select("id, result")
+    .eq("check_id", check.id)
+    .eq("kind", "deputy");
+  if (deputyError) {
+    return fail(502, "Couldn't read the deputy attempt. Try again.");
+  }
+  const existingDeputy = deputies?.[0];
+  if (existingDeputy?.result === "pending" || existingDeputy?.result === "passed") {
+    return fail(409, "A deputy attempt is already waiting for review or has passed.");
+  }
+
   const { data: draftId, error: claimError } = await backend.rpc("claim_ai_draft");
   if (claimError) {
     return fail(502, "Couldn't check your AI draft budget. Try again.");
