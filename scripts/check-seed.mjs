@@ -6,8 +6,9 @@
 // model calls, from reaching the next (README, "Demo path").
 //
 // Run it against the local stack only, after creating the twelve demo users;
-// it signs in as the demo account, changes everything that account can change,
-// and runs `aws amplifygen3 local backend seed` before and after:
+// it signs in as the demo account, changes the team, duties, checks, attempts,
+// locks and model-call budget as a visitor can, and runs
+// `aws amplifygen3 local backend seed` before and after:
 //   API=$(jq -r '.local.endpoint' amplify.local.json)
 //   AMPLIFY_BACKEND_URL="$API" AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
 //     DEMO_PASSWORD="$DEMO_PASSWORD" node scripts/check-seed.mjs
@@ -40,9 +41,14 @@ function check(name, ok, detail = "") {
   }
 }
 
+// A refused lock, release or confirmation answers null or false, and a write
+// that matched nothing answers an empty list: none of them is an error, and any
+// of them would leave the reset nothing to undo.
 function must(step, { data, error }) {
   if (error) throw new Error(`${step}: ${error.code ?? "no-code"} ${error.message ?? ""}`);
-  if (Array.isArray(data) && data.length === 0) throw new Error(`${step}: no row changed`);
+  if (data === null || data === false || (Array.isArray(data) && data.length === 0)) {
+    throw new Error(`${step}: nothing changed`);
+  }
   return data;
 }
 
@@ -145,11 +151,17 @@ try {
   must("rewrite a shadow check", await demo.from("shadow_checks").update({ question_1: "Rewritten?", source: "bedrock" }).eq("task_id", annualReport.id).select("id"));
   must("delete a duty", await demo.from("tasks").delete().eq("id", duty("Reconcile the trust account").id).select("id"));
   must("add a duty", await demo.from("tasks").insert({ team_id: teamId, title: "Visitor duty", notes: "" }).select("id"));
+  // A seeded duty that has no check, retaken by the visitor under its own title.
+  must("delete Jordan's duty", await demo.from("tasks").delete().eq("id", vendors.id).select("id"));
+  const [retaken] = must("claim its title", await demo.from("tasks").insert({ team_id: teamId, title: vendors.title, notes: "Mine now" }).select("id"));
+  must("give it a check", await demo.from("shadow_checks").insert({
+    task_id: retaken.id, team_id: teamId, question_1: "Visitor?", question_2: "Visitor?", question_3: "Visitor?",
+  }).select("id"));
 
   // Locks: one seeded lock released and retaken, one extra lock.
   must("release Maya's lock", await demo.rpc("release_duty", { p_task_id: boardLiaison.id }));
   must("lock that duty", await demo.rpc("claim_duty", { p_task_id: boardLiaison.id }));
-  must("lock an open duty", await demo.rpc("claim_duty", { p_task_id: vendors.id }));
+  must("lock an open duty", await demo.rpc("claim_duty", { p_task_id: propertyTax.id }));
 
   // Attempts: one of the visitor's own, the waiting one reviewed, a deputy passed.
   const review = { result: "passed", reviewed_by: seeded.radar.viewer.user_id, reviewed_at: new Date().toISOString() };
@@ -168,7 +180,10 @@ try {
 
   // The visitor's model calls run out: the next caller is refused.
   let calls = 1;
-  while (must("reserve a model call", await demo.rpc("claim_ai_draft")) !== null) {
+  for (;;) {
+    const { data, error } = await demo.rpc("claim_ai_draft");
+    if (error) throw new Error(`reserve a model call: ${error.message}`);
+    if (data === null) break;
     calls += 1;
     if (calls > 1000) throw new Error("the model-call budget never ran out");
   }
@@ -183,6 +198,10 @@ try {
     isDeepStrictEqual(withoutIds(restored.radar), withoutIds(seeded.radar)),
     "team_radar differs from the seeded one",
   );
+
+  must("delete the demo team", await demo.from("teams").delete().eq("id", teamId).select("id"));
+  seed();
+  checkSeeded("after the team is deleted and a re-run", await readDemo(demo));
 } catch (error) {
   console.error(`FAIL ${error instanceof Error ? error.message : String(error)}`);
   failures.push("unexpected error");
