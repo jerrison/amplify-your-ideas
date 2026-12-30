@@ -5,10 +5,10 @@
 //   AMPLIFY_BACKEND_URL=<url> AMPLIFY_BACKEND_PUBLISHABLE_KEY=<key> \
 //     CHECK_RLS_PASSWORD="$(openssl rand -base64 18)" node scripts/check-rls.mjs
 //
-// It signs up three throwaway users (A owns the team, B joins it, D stays
+// It signs up four throwaway users (A owns the team, B and C join it, D stays
 // outside), exercises the policies, the security-definer functions and the
-// bus-factor score as A, B, D and signed out, deletes the test team it created,
-// and prints the test user emails to delete with the CLI afterwards:
+// bus-factor score as A, B, C, D and signed out, deletes the test team it
+// created, and prints the test user emails to delete with the CLI afterwards:
 //   aws amplifygen3 local backend user delete --email <email> --yes
 //   aws amplifygen3 backend user delete --env preview --region us-east-1 --email <email> --yes
 
@@ -24,6 +24,7 @@ const stamp = Date.now();
 const emails = {
   a: `check-rls-a-${stamp}@example.com`,
   b: `check-rls-b-${stamp}@example.com`,
+  c: `check-rls-c-${stamp}@example.com`,
   d: `check-rls-d-${stamp}@example.com`,
 };
 const failures = [];
@@ -71,6 +72,7 @@ function taskById(radar, taskId) {
 
 let a;
 let b;
+let c;
 let d;
 let teamId = null;
 let cleanupOk = false;
@@ -78,10 +80,12 @@ let cleanupOk = false;
 try {
   a = await signUpUser("a", emails.a);
   b = await signUpUser("b", emails.b);
+  c = await signUpUser("c", emails.c);
   d = await signUpUser("d", emails.d);
   const anon = createClientFromEnv();
   console.log(`test user: ${emails.a}`);
   console.log(`test user: ${emails.b}`);
+  console.log(`test user: ${emails.c}`);
   console.log(`test user: ${emails.d}`);
 
   // A creates the team through the security-definer function.
@@ -139,6 +143,9 @@ try {
     ["team_radar", () => anon.rpc("team_radar", { p_team_id: teamId })],
     ["claim_ai_draft", () => anon.rpc("claim_ai_draft")],
     ["confirm_ai_draft", () => anon.rpc("confirm_ai_draft", { p_id: 1 })],
+    ["claim_duty", () => anon.rpc("claim_duty", { p_task_id: 1 })],
+    ["release_duty", () => anon.rpc("release_duty", { p_task_id: 1 })],
+    ["start_sprint", () => anon.rpc("start_sprint", { p_team_id: teamId })],
   ]) {
     const result = await call();
     check(`signed-out ${name} is refused with 42501`, result.error?.code === "42501", errorText(result.error));
@@ -475,6 +482,187 @@ try {
     errorText(radarFull.error) || JSON.stringify(full?.summary),
   );
 
+  // C joins, so the goal of three people per duty applies from here on.
+  const cJoined = await c.backend.rpc("join_team", { code });
+  check("a third member joins with the code", !cJoined.error && Number(cJoined.data) === teamId, errorText(cJoined.error));
+
+  // Duty locks: one live lock per duty, and only claim_duty, release_duty and
+  // a pass write the table.
+  const task4 = await a.backend
+    .from("tasks")
+    .insert({ team_id: teamId, title: "Coordinate emergency maintenance", notes: "Dispatch the on-call vendor and log the ticket." })
+    .select("id, owner_id")
+    .single();
+  const task4Id = task4.data?.id;
+  check("owner adds a fourth duty", !task4.error && task4.data?.owner_id === a.id, errorText(task4.error));
+  const check4 = await a.backend
+    .from("shadow_checks")
+    .insert({ task_id: task4Id, team_id: teamId, question_1: "Which vendor do you send?", question_2: "What do you log?", question_3: "By when?" })
+    .select("id")
+    .single();
+  const check4Id = check4.data?.id;
+  if (!task4Id || !check4Id) throw new Error("cannot continue without the fourth duty and its check");
+
+  const radarNoLock = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const t4Free = taskById(radarNoLock.data, task4Id);
+  check(
+    "team_radar reports no lock and no sprint before either exists",
+    !radarNoLock.error && t4Free?.lock === null && radarNoLock.data?.sprint?.started_at === null && radarNoLock.data?.sprint?.before === null,
+    errorText(radarNoLock.error) || JSON.stringify({ lock: t4Free?.lock, sprint: radarNoLock.data?.sprint }),
+  );
+
+  const dClaim = await d.backend.rpc("claim_duty", { p_task_id: task4Id });
+  check("non-member cannot claim a duty", dClaim.error?.code === "42501", errorText(dClaim.error) || JSON.stringify(dClaim.data));
+  const ownerClaim = await a.backend.rpc("claim_duty", { p_task_id: task4Id });
+  check("the duty's claimant cannot claim their own duty", ownerClaim.error?.code === "42501", errorText(ownerClaim.error) || JSON.stringify(ownerClaim.data));
+  const claimMissing = await b.backend.rpc("claim_duty", { p_task_id: 987654321 });
+  check("claiming a duty that does not exist is refused with P0002", claimMissing.error?.code === "P0002", errorText(claimMissing.error));
+
+  const directLock = await b.backend
+    .from("duty_locks")
+    .insert({ task_id: task4Id, team_id: teamId, holder_id: b.id })
+    .select("id");
+  check("no direct insert grant on duty_locks", directLock.error?.code === "42501", errorText(directLock.error));
+
+  const bClaim = await b.backend.rpc("claim_duty", { p_task_id: task4Id });
+  const bLockId = bClaim.data;
+  check("a member claims a duty and gets the lock id", !bClaim.error && typeof bLockId === "number", errorText(bClaim.error) || JSON.stringify(bClaim.data));
+  const cClaim = await c.backend.rpc("claim_duty", { p_task_id: task4Id });
+  check("a second live lock on the same duty is refused", !cClaim.error && cClaim.data === null, errorText(cClaim.error) || JSON.stringify(cClaim.data));
+  const liveLocks = await b.backend
+    .from("duty_locks")
+    .select("id, holder_id, released_at")
+    .eq("task_id", task4Id);
+  check(
+    "the duty has one live lock row, held by the first member",
+    !liveLocks.error && (liveLocks.data ?? []).length === 1 && liveLocks.data[0].holder_id === b.id && liveLocks.data[0].released_at === null,
+    errorText(liveLocks.error) || JSON.stringify(liveLocks.data),
+  );
+  const dLocks = await d.backend.from("duty_locks").select("id").eq("team_id", teamId);
+  check("non-member reads no locks", !dLocks.error && (dLocks.data ?? []).length === 0, errorText(dLocks.error));
+  const radarLocked = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const t4Locked = taskById(radarLocked.data, task4Id);
+  check(
+    "team_radar names the live lock holder",
+    !radarLocked.error && t4Locked?.lock?.holder_id === b.id && t4Locked?.lock?.holder_name === "Radar Check B",
+    errorText(radarLocked.error) || JSON.stringify(t4Locked?.lock),
+  );
+  const directLockUpdate = await a.backend
+    .from("duty_locks")
+    .update({ released_at: new Date().toISOString(), released_by: a.id, outcome: "released" })
+    .eq("id", bLockId)
+    .select("id");
+  check("no direct update grant on duty_locks", directLockUpdate.error?.code === "42501", errorText(directLockUpdate.error));
+  const directLockDelete = await a.backend.from("duty_locks").delete().eq("id", bLockId).select("id");
+  check("no direct delete grant on duty_locks", directLockDelete.error?.code === "42501", errorText(directLockDelete.error));
+
+  const cRelease = await c.backend.rpc("release_duty", { p_task_id: task4Id });
+  check(
+    "a member who is not the holder, the claimant or the team owner cannot release the lock",
+    cRelease.error?.code === "42501",
+    errorText(cRelease.error) || JSON.stringify(cRelease.data),
+  );
+  const bRelease = await b.backend.rpc("release_duty", { p_task_id: task4Id });
+  const bReleased = await b.backend.from("duty_locks").select("outcome, released_by, released_at").eq("id", bLockId).single();
+  check(
+    "the holder releases their own lock, recorded as released",
+    !bRelease.error && bRelease.data === true && bReleased.data?.outcome === "released" && bReleased.data?.released_by === b.id && bReleased.data?.released_at !== null,
+    errorText(bRelease.error) || JSON.stringify(bReleased.data),
+  );
+  const releaseAgain = await b.backend.rpc("release_duty", { p_task_id: task4Id });
+  check("releasing a duty with no live lock returns false", !releaseAgain.error && releaseAgain.data === false, errorText(releaseAgain.error));
+
+  const cClaim2 = await c.backend.rpc("claim_duty", { p_task_id: task4Id });
+  const cLockId = cClaim2.data;
+  check("another member claims the duty once the lock is free", !cClaim2.error && typeof cLockId === "number", errorText(cClaim2.error) || JSON.stringify(cClaim2.data));
+  const claimantRelease = await a.backend.rpc("release_duty", { p_task_id: task4Id });
+  const cReleased = await a.backend.from("duty_locks").select("outcome, released_by, released_at").eq("id", cLockId).single();
+  check(
+    "the duty's claimant releases another member's lock, recorded as owner_released",
+    !claimantRelease.error && claimantRelease.data === true && cReleased.data?.outcome === "owner_released" && cReleased.data?.released_by === a.id && cReleased.data?.released_at !== null,
+    errorText(claimantRelease.error) || JSON.stringify(cReleased.data),
+  );
+  const bClaim2 = await b.backend.rpc("claim_duty", { p_task_id: task4Id });
+  const bLock2Id = bClaim2.data;
+  check("the first member claims the duty again", !bClaim2.error && typeof bLock2Id === "number", errorText(bClaim2.error) || JSON.stringify(bClaim2.data));
+
+  // Sprint: only the owner starts one, and the baseline counts only the passes
+  // reviewed by the start.
+  const cSprint = await c.backend.rpc("start_sprint", { p_team_id: teamId });
+  check("a member who is not the team owner cannot start a sprint", cSprint.error?.code === "42501", errorText(cSprint.error) || JSON.stringify(cSprint.data));
+  const dSprint = await d.backend.rpc("start_sprint", { p_team_id: teamId });
+  check("a non-member cannot start a sprint", dSprint.error?.code === "42501", errorText(dSprint.error) || JSON.stringify(dSprint.data));
+  const directSprint = await a.backend
+    .from("teams")
+    .update({ sprint_started_at: new Date().toISOString() })
+    .eq("id", teamId)
+    .select("id");
+  check("no direct update grant on teams.sprint_started_at", Boolean(directSprint.error), "update was allowed");
+  const aSprint = await a.backend.rpc("start_sprint", { p_team_id: teamId });
+  const startedAt = aSprint.data;
+  check("the team owner starts the sprint", !aSprint.error && typeof startedAt === "string" && !Number.isNaN(Date.parse(startedAt)), errorText(aSprint.error) || JSON.stringify(startedAt));
+  const aSprintAgain = await a.backend.rpc("start_sprint", { p_team_id: teamId });
+  check("a second start keeps the first start", !aSprintAgain.error && aSprintAgain.data === startedAt, errorText(aSprintAgain.error) || JSON.stringify(aSprintAgain.data));
+  const radarSprint = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const started = radarSprint.data;
+  check(
+    "team_radar returns the sprint start and the summary as it read then: one single point, three thin, none covered",
+    !radarSprint.error &&
+      started?.sprint?.started_at === startedAt &&
+      started?.sprint?.before?.tasks === 4 &&
+      started?.sprint?.before?.members === 3 &&
+      started?.sprint?.before?.goal === 3 &&
+      started?.sprint?.before?.bus_factor === 1 &&
+      started?.sprint?.before?.at_risk === 1 &&
+      started?.sprint?.before?.thin === 3 &&
+      started?.sprint?.before?.covered === 0 &&
+      started?.sprint?.before?.coverage_percent === 38 &&
+      started?.summary?.at_risk === 1,
+    errorText(radarSprint.error) || JSON.stringify(started?.sprint),
+  );
+
+  // The lock holder answers and the claimant passes: the duty leaves the single
+  // points, the "before" stays where it was, and the pass closes the lock.
+  const attempt4 = await b.backend
+    .from("attempts")
+    .insert({
+      check_id: check4Id,
+      task_id: task4Id,
+      team_id: teamId,
+      answer_1: "The on-call vendor",
+      answer_2: "The ticket",
+      answer_3: "Before the next morning",
+    })
+    .select("id")
+    .single();
+  const passed4 = await a.backend
+    .from("attempts")
+    .update({ result: "passed", reviewed_by: a.id, reviewed_at: new Date().toISOString() })
+    .eq("id", attempt4.data?.id)
+    .select("result");
+  const passedLock = await a.backend.from("duty_locks").select("outcome, released_by, released_at").eq("id", bLock2Id).single();
+  check(
+    "a pass releases the live lock as passed, with the reviewer as the releaser",
+    !passed4.error && passed4.data?.[0]?.result === "passed" && passedLock.data?.outcome === "passed" && passedLock.data?.released_by === a.id && passedLock.data?.released_at !== null,
+    errorText(passed4.error) || JSON.stringify(passedLock.data),
+  );
+  const radarAfterSprintPass = await a.backend.rpc("team_radar", { p_team_id: teamId });
+  const afterSprintPass = radarAfterSprintPass.data;
+  check(
+    "the pass moves the summary and leaves the sprint's before as it was",
+    !radarAfterSprintPass.error &&
+      afterSprintPass?.summary?.at_risk === 0 &&
+      afterSprintPass?.summary?.thin === 4 &&
+      afterSprintPass?.summary?.covered === 0 &&
+      afterSprintPass?.summary?.coverage_percent === 50 &&
+      afterSprintPass?.sprint?.before?.at_risk === 1 &&
+      afterSprintPass?.sprint?.before?.coverage_percent === 38 &&
+      taskById(afterSprintPass, task4Id)?.lock === null,
+    errorText(radarAfterSprintPass.error) || JSON.stringify({ summary: afterSprintPass?.summary, before: afterSprintPass?.sprint?.before }),
+  );
+  const bClaimAfterPass = await b.backend.rpc("claim_duty", { p_task_id: task4Id });
+  check("a member who already passed cannot claim the duty", bClaimAfterPass.error?.code === "42501", errorText(bClaimAfterPass.error) || JSON.stringify(bClaimAfterPass.data));
+
   // Task and team edits stay with their owners.
   const bEditTask = await b.backend
     .from("tasks")
@@ -580,6 +768,7 @@ try {
   }
   if (emails.a) console.log(`test user: ${emails.a}`);
   if (emails.b) console.log(`test user: ${emails.b}`);
+  if (emails.c) console.log(`test user: ${emails.c}`);
   if (emails.d) console.log(`test user: ${emails.d}`);
   console.log(
     failures.length === 0
@@ -590,6 +779,7 @@ try {
     "Delete the test users:\n" +
       `  aws amplifygen3 local backend user delete --email ${emails.a} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.b} --yes\n` +
+      `  aws amplifygen3 local backend user delete --email ${emails.c} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.d} --yes\n` +
       "(with a deployed preview backend, use `aws amplifygen3 backend user delete --env preview --region us-east-1 --email <email> --yes`.)",
   );

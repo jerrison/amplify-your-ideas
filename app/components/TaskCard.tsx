@@ -226,10 +226,17 @@ type AttemptFormProps = {
   checkQuestions: QuestionSet;
   initial: QuestionSet;
   resubmit: boolean;
+  firstAnswerId: string;
   onSubmit: (answers: QuestionSet) => Promise<string | null>;
 };
 
-function AttemptForm({ checkQuestions, initial, resubmit, onSubmit }: AttemptFormProps) {
+function AttemptForm({
+  checkQuestions,
+  initial,
+  resubmit,
+  firstAnswerId,
+  onSubmit,
+}: AttemptFormProps) {
   const [answers, setAnswers] = useState<QuestionSet>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -277,6 +284,7 @@ function AttemptForm({ checkQuestions, initial, resubmit, onSubmit }: AttemptFor
         <label key={index} className="block">
           <span className="mb-1 block text-sm font-medium">{checkQuestions[index]}</span>
           <textarea
+            id={index === 0 ? firstAnswerId : undefined}
             value={answers[index]}
             onChange={(event) => setAnswer(index, event.target.value)}
             rows={2}
@@ -327,7 +335,7 @@ function AttemptRow({ attempt, checkQuestions, canReview, onReview }: AttemptRow
   const answers: QuestionSet = [attempt.answer_1, attempt.answer_2, attempt.answer_3];
 
   return (
-    <li className="rounded-lg border border-border px-3 py-2.5">
+    <li id={`attempt-${attempt.id}`} className="rounded-lg border border-border px-3 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-sm font-medium">
@@ -368,6 +376,7 @@ function AttemptRow({ attempt, checkQuestions, canReview, onReview }: AttemptRow
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="button"
+            id={`review-${attempt.id}`}
             onClick={() => review("passed")}
             disabled={busy !== null}
             className="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-contrast transition-colors hover:bg-accent-strong disabled:opacity-60"
@@ -426,7 +435,7 @@ export default function TaskCard({
     task.attempts.find((attempt) => attempt.peer_id === viewer.id && attempt.result === "failed") ??
     null;
   return (
-    <article className="rounded-xl border border-border bg-surface">
+    <article id={`duty-${task.id}`} tabIndex={-1} className="rounded-xl border border-border bg-surface outline-none">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h3 className="text-base font-semibold tracking-tight">{task.title}</h3>
@@ -592,6 +601,7 @@ export default function TaskCard({
                       : ["", "", ""]
                   }
                   resubmit={ownAttempt?.result === "failed"}
+                  firstAnswerId={`answer-${task.id}`}
                   onSubmit={async (answers) => {
                     const failure = await onSubmitAttempt(task, answers);
                     if (failure) return failure;

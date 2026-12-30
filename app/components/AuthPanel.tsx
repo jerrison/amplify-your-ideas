@@ -145,8 +145,8 @@ export default function AuthPanel({ onAuthenticated }: Props) {
           <div className="mb-6 rounded-xl border border-border bg-surface p-4">
             <p className="text-sm font-medium">Just looking? Open the demo team.</p>
             <p className="mt-1 text-sm leading-6 text-muted">
-              No password to type: it signs in to the public demo account with three mapped
-              duties, one verified peer and one open shadow check.
+              No password to type: it signs in to the public demo account, a seeded team of
+              twelve with 24 duties and a coverage sprint in progress.
             </p>
             <button
               type="button"

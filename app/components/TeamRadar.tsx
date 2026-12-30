@@ -2,6 +2,8 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import Heatmap from "./Heatmap";
+import SprintBoard from "./SprintBoard";
+import { SprintScoreboard, SprintStart } from "./SprintScoreboard";
 import TaskCard from "./TaskCard";
 import { buildCrossTrainingPlan, buildPlan, plural, riskLabel } from "@/lib/radar";
 import type { RadarData, RadarTask, SessionUser } from "@/lib/types";
@@ -25,7 +27,19 @@ type Props = {
   ) => Promise<string | null>;
   onSubmitAttempt: (task: RadarTask, answers: QuestionSet) => Promise<string | null>;
   onReview: (attemptId: number, result: "passed" | "failed") => Promise<string | null>;
+  onClaimDuty: (taskId: number) => Promise<string | null>;
+  onReleaseDuty: (taskId: number) => Promise<string | null>;
+  onStartSprint: () => Promise<string | null>;
 };
+
+// The board's Answer and Review actions take the viewer to the control itself
+// in the duty's card below, so one review button and one answer form exist.
+function jumpTo(elementId: string): void {
+  const element = document.getElementById(elementId);
+  if (!element) return;
+  element.scrollIntoView({ behavior: "smooth", block: "center" });
+  element.focus({ preventScroll: true });
+}
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -149,6 +163,9 @@ export default function TeamRadar({
   onUpdateCheck,
   onSubmitAttempt,
   onReview,
+  onClaimDuty,
+  onReleaseDuty,
+  onStartSprint,
 }: Props) {
   const { team, viewer, members, summary, tasks } = radar;
   const [showAdd, setShowAdd] = useState(tasks.length === 0);
@@ -194,7 +211,7 @@ export default function TeamRadar({
       </button>
 
       <header className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-80">
           <h1 className="text-2xl font-semibold tracking-tight">{team.name}</h1>
           {team.description && (
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{team.description}</p>
@@ -216,7 +233,7 @@ export default function TeamRadar({
         </div>
 
         {team.join_code && (
-          <div className="rounded-xl border border-border bg-surface px-4 py-3">
+          <div className="shrink-0 rounded-xl border border-border bg-surface px-4 py-3">
             <p className="text-xs font-semibold text-muted">Join code for teammates</p>
             <div className="mt-1 flex items-center gap-3">
               <code className="font-mono text-lg font-semibold tracking-widest">
@@ -256,58 +273,83 @@ export default function TeamRadar({
             aria-label="Risk summary"
             className="mt-6 rounded-xl border border-border bg-surface p-4 sm:p-5"
           >
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold text-muted">Team bus factor</p>
-                <p className="mt-1 flex items-baseline gap-2">
-                  <span className="text-4xl font-semibold tracking-tight">
-                    {summary.bus_factor}
-                  </span>
-                  <span className="text-sm text-muted">target {summary.goal} per duty</span>
-                </p>
-              </div>
-              <div className="min-w-56 flex-1">
-                <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-medium">Coverage toward the target</span>
-                  <span className="font-semibold">{summary.coverage_percent}%</span>
-                </div>
-                <div
-                  className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
-                  role="img"
-                  aria-label={`${summary.coverage_percent}% coverage toward ${summary.goal} verified people per duty`}
-                >
-                  <div
-                    className="h-full rounded-full bg-accent transition-[width] duration-300"
-                    style={{ width: `${summary.coverage_percent}%` }}
-                  />
-                </div>
-              </div>
-            </div>
+            <SprintScoreboard summary={summary} sprint={radar.sprint} />
 
-            <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded-lg bg-danger-soft px-3 py-2">
-                <dt className="text-xs font-medium text-danger">Single points of failure</dt>
-                <dd className="text-xl font-semibold text-danger">{summary.at_risk}</dd>
-              </div>
-              <div className="rounded-lg bg-warn-soft px-3 py-2">
-                <dt className="text-xs font-medium text-warn">Thin cover</dt>
-                <dd className="text-xl font-semibold text-warn">{summary.thin}</dd>
-              </div>
-              <div className="rounded-lg bg-accent-soft px-3 py-2">
-                <dt className="text-xs font-medium text-accent">Covered</dt>
-                <dd className="text-xl font-semibold text-accent">{summary.covered}</dd>
-              </div>
-              <div className="rounded-lg bg-surface-muted px-3 py-2">
-                <dt className="text-xs font-medium text-muted">Critical duties</dt>
-                <dd className="text-xl font-semibold">{summary.tasks}</dd>
-              </div>
-            </dl>
+            {!radar.sprint.before && (
+              <>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-muted">Team bus factor</p>
+                    <p className="mt-1 flex items-baseline gap-2">
+                      <span className="text-4xl font-semibold tracking-tight">
+                        {summary.bus_factor}
+                      </span>
+                      <span className="text-sm text-muted">target {summary.goal} per duty</span>
+                    </p>
+                  </div>
+                  <div className="min-w-56 flex-1">
+                    <div className="flex items-baseline justify-between text-sm">
+                      <span className="font-medium">Coverage toward the target</span>
+                      <span className="font-semibold">{summary.coverage_percent}%</span>
+                    </div>
+                    <div
+                      className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
+                      role="img"
+                      aria-label={`${summary.coverage_percent}% coverage toward ${summary.goal} verified people per duty`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-accent transition-[width] duration-300"
+                        style={{ width: `${summary.coverage_percent}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="rounded-lg bg-danger-soft px-3 py-2">
+                    <dt className="text-xs font-medium text-danger">Single points of failure</dt>
+                    <dd className="text-xl font-semibold text-danger">{summary.at_risk}</dd>
+                  </div>
+                  <div className="rounded-lg bg-warn-soft px-3 py-2">
+                    <dt className="text-xs font-medium text-warn">Thin cover</dt>
+                    <dd className="text-xl font-semibold text-warn">{summary.thin}</dd>
+                  </div>
+                  <div className="rounded-lg bg-accent-soft px-3 py-2">
+                    <dt className="text-xs font-medium text-accent">Covered</dt>
+                    <dd className="text-xl font-semibold text-accent">{summary.covered}</dd>
+                  </div>
+                  <div className="rounded-lg bg-surface-muted px-3 py-2">
+                    <dt className="text-xs font-medium text-muted">Critical duties</dt>
+                    <dd className="text-xl font-semibold">{summary.tasks}</dd>
+                  </div>
+                </dl>
+
+                <SprintStart isOwner={viewer.is_owner} onStart={onStartSprint} />
+              </>
+            )}
 
             <p className="mt-3 text-xs leading-5 text-muted">
               A duty&apos;s bus factor is 1 plus the number of teammates who passed its shadow check.
               The team&apos;s bus factor is the lowest of its duties. A duty is covered at {summary.goal}{" "}
               verified people.
             </p>
+          </section>
+
+          <section aria-label="Sprint board" className="mt-6">
+            <h2 className="text-base font-semibold tracking-tight">Sprint board</h2>
+            <p className="mb-3 mt-1 text-sm text-muted">
+              One teammate at a time works a duty below the goal: they lock it, answer its shadow
+              check, and the duty&apos;s claimant or the team owner passes the answers. A pass
+              closes the lock.
+            </p>
+            <SprintBoard
+              radar={radar}
+              viewer={user}
+              onClaim={onClaimDuty}
+              onRelease={onReleaseDuty}
+              onAnswer={(taskId) => jumpTo(`answer-${taskId}`)}
+              onReview={(attemptId) => jumpTo(`review-${attemptId}`)}
+            />
           </section>
 
           <section aria-label="Single points of failure" className="mt-6">
@@ -395,6 +437,11 @@ export default function TeamRadar({
                         </span>
                       </span>
                     </div>
+                    {item.lockHolder && (
+                      <p className="mt-1 text-sm text-warn">
+                        Locked: {item.lockHolder} is on this duty now.
+                      </p>
+                    )}
                     {item.inProgress.length > 0 && (
                       <p className="mt-1 text-sm text-warn">
                         In progress: {item.inProgress.join(", ")} — shadow check waiting for review.

@@ -354,6 +354,55 @@ export default function RadarApp() {
     }
   };
 
+  const claimDuty = async (taskId: number): Promise<string | null> => {
+    if (!radar) return "Open a team first.";
+    try {
+      const { data, error } = await getBackend().rpc("claim_duty", { p_task_id: taskId });
+      if (error) {
+        return describeDataError(error, "Couldn't lock that duty. Try again.");
+      }
+      // No id means the duty already had a live lock when the insert ran.
+      if (data === null || data === undefined) {
+        return "Someone else is already on that duty.";
+      }
+      await refreshRadar(radar.team.id);
+      return null;
+    } catch {
+      return NETWORK_ERROR;
+    }
+  };
+
+  const releaseDuty = async (taskId: number): Promise<string | null> => {
+    if (!radar) return "Open a team first.";
+    try {
+      const { data, error } = await getBackend().rpc("release_duty", { p_task_id: taskId });
+      if (error) {
+        return describeDataError(error, "Couldn't release that lock. Try again.");
+      }
+      if (data !== true) {
+        return "That duty is not locked any more.";
+      }
+      await refreshRadar(radar.team.id);
+      return null;
+    } catch {
+      return NETWORK_ERROR;
+    }
+  };
+
+  const startSprint = async (): Promise<string | null> => {
+    if (!radar) return "Open a team first.";
+    try {
+      const { error } = await getBackend().rpc("start_sprint", { p_team_id: radar.team.id });
+      if (error) {
+        return describeDataError(error, "Couldn't start the sprint. Try again.");
+      }
+      await refreshRadar(radar.team.id);
+      return null;
+    } catch {
+      return NETWORK_ERROR;
+    }
+  };
+
   if (authState === "checking") {
     return (
       <main className="flex flex-1 items-center justify-center px-4 py-12">
@@ -424,6 +473,9 @@ export default function RadarApp() {
             onUpdateCheck={updateCheck}
             onSubmitAttempt={submitAttempt}
             onReview={reviewAttempt}
+            onClaimDuty={claimDuty}
+            onReleaseDuty={releaseDuty}
+            onStartSprint={startSprint}
           />
         ) : (
           <main className="flex flex-1 items-center justify-center px-4 py-12">

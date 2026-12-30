@@ -67,6 +67,15 @@ export type Attempt = {
   updated_at: string;
 };
 
+// The live lock on a duty: the teammate answering it while nobody else starts
+// on it. A released lock is not part of the radar payload.
+export type DutyLock = {
+  id: number;
+  holder_id: string;
+  holder_name: string;
+  created_at: string;
+};
+
 export type RadarTask = {
   id: number;
   title: string;
@@ -75,6 +84,7 @@ export type RadarTask = {
   owner_name: string;
   created_at: string;
   bus_factor: number;
+  lock: DutyLock | null;
   check: ShadowCheck | null;
   attempts: Attempt[];
 };
@@ -92,11 +102,19 @@ export type HeatmapRow = {
   cells: HeatmapCell[];
 };
 
+// The sprint's start and the summary as it read at that moment. Both are null
+// until the team owner starts a sprint.
+export type SprintInfo = {
+  started_at: string | null;
+  before: TeamSummary | null;
+};
+
 export type RadarData = {
   team: TeamInfo;
   viewer: { user_id: string; is_owner: boolean };
   members: RadarMember[];
   summary: TeamSummary;
+  sprint: SprintInfo;
   tasks: RadarTask[];
   heatmap: HeatmapRow[];
 };

@@ -1,4 +1,4 @@
-import type { AttemptResult, CellState, RadarData, RiskLevel } from "./types";
+import type { AttemptResult, CellState, RadarData, RadarTask, RiskLevel } from "./types";
 
 // The demo account is public by design: these values are inlined in the
 // browser bundle so the "Try the demo" button can sign in without a password.
@@ -38,6 +38,41 @@ export function cellLabel(state: CellState): string {
   }
 }
 
+export type SprintColumn = "open" | "locked" | "waiting" | "covered";
+
+export function sprintColumnLabel(column: SprintColumn): string {
+  switch (column) {
+    case "open":
+      return "Open";
+    case "locked":
+      return "Locked";
+    case "waiting":
+      return "Waiting for review";
+    default:
+      return "Covered";
+  }
+}
+
+// Where a duty sits on the sprint board. A covered duty is finished with the
+// sprint. Below the goal, the next thing to happen comes first: an attempt
+// waiting for its review, then a live lock, then the duty is open for anyone.
+export function sprintColumn(task: RadarTask, goal: number): SprintColumn {
+  if (task.bus_factor >= goal) return "covered";
+  if (task.attempts.some((attempt) => attempt.result === "pending")) return "waiting";
+  if (task.lock) return "locked";
+  return "open";
+}
+
+export type SprintBoard = Record<SprintColumn, RadarTask[]>;
+
+export function buildSprintBoard(radar: RadarData): SprintBoard {
+  const board: SprintBoard = { open: [], locked: [], waiting: [], covered: [] };
+  for (const task of radar.tasks) {
+    board[sprintColumn(task, radar.summary.goal)].push(task);
+  }
+  return board;
+}
+
 export function attemptLabel(result: AttemptResult): string {
   switch (result) {
     case "passed":
@@ -69,13 +104,15 @@ export type PlanItem = {
   needed: number;
   suggested: PlanPeer[];
   inProgress: string[];
+  lockHolder: string | null;
 };
 
 // The plan is derived from the same radar payload the score comes from, so
-// the page and the export always agree. Peers who already passed or have a
-// pending attempt are left out of the suggestion; among the rest, the
-// teammate verified on the fewest tasks goes first, then whoever joined
-// earlier, then user id, so the order is stable for the same data.
+// the page and the export always agree. Peers who already passed, have a
+// pending attempt or hold the duty's lock are left out of the suggestion;
+// among the rest, the teammate verified on the fewest tasks goes first, then
+// whoever joined earlier, then user id, so the order is stable for the same
+// data.
 export function buildPlan(radar: RadarData): PlanItem[] {
   const { summary, members, tasks } = radar;
   const items: PlanItem[] = [];
@@ -86,6 +123,7 @@ export function buildPlan(radar: RadarData): PlanItem[] {
         .filter((attempt) => attempt.result === "passed" || attempt.result === "pending")
         .map((attempt) => attempt.peer_id),
     );
+    if (task.lock) taken.add(task.lock.holder_id);
     const inProgress = task.attempts
       .filter((attempt) => attempt.result === "pending")
       .map((attempt) => attempt.peer_name);
@@ -112,6 +150,7 @@ export function buildPlan(radar: RadarData): PlanItem[] {
         verifiedTasks: member.verified_tasks,
       })),
       inProgress,
+      lockHolder: task.lock?.holder_name ?? null,
     });
   }
   return items;
@@ -155,6 +194,9 @@ export function buildCrossTrainingPlan(radar: RadarData): string {
     );
     lines.push("");
     lines.push(`Owner: ${item.ownerName}`);
+    if (item.lockHolder) {
+      lines.push(`Locked: ${item.lockHolder} is on this duty now.`);
+    }
     if (item.inProgress.length > 0) {
       lines.push(`In progress: ${item.inProgress.join(", ")} — shadow check waiting for review`);
     }
