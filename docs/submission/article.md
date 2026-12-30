@@ -46,6 +46,6 @@ An idle backend pauses after 7 days without traffic. It keeps its data but serve
 
 - Live app: https://amplify-your-ideas.amplify.app
 - Public repo: https://github.com/jerrison/amplify-your-ideas
-- Demo video: https://youtu.be/Fwr1w-Ol37k
+- Demo video: https://youtu.be/K90kJA3J6NU
 
 *Built for the Amplify Your Ideas hackathon on AWS Builder Center.*

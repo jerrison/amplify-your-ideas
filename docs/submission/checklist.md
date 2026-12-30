@@ -6,7 +6,7 @@ Source: the hackathon pages read and recorded in SCR-5 ("That app idea you keep 
 
 - **Live app:** https://amplify-your-ideas.amplify.app
 - **Public repo:** https://github.com/jerrison/amplify-your-ideas (MIT license)
-- **Demo video:** https://youtu.be/Fwr1w-Ol37k
+- **Demo video:** https://youtu.be/K90kJA3J6NU
 - **Article:** https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do
 - **Hackathon project draft (the submission form):** https://builder.aws.com/edit/project/3NyMwvsFNgyIX8LOjOewes5mcXe
 - **Agent Toolkit proof:** https://github.com/jerrison/amplify-your-ideas/blob/main/docs/submission/skill-proof.txt
@@ -28,7 +28,7 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 | 1 | **Live app URL** | Done — https://amplify-your-ideas.amplify.app answers HTTP 200. Deployed on AWS Amplify (Basic plan, backend in us-east-2, from `main` at 809de97). The **Try the demo** button is on. |
 | 2 | **Agent Toolkit proof** | Done — `docs/submission/skill-proof.txt` holds the output of `aws agent-toolkit list-installed-skills` showing the `aws-amplify` skill installed; it is in the public repo at https://github.com/jerrison/amplify-your-ideas/blob/main/docs/submission/skill-proof.txt and linked from the project body. |
 | 3 | **Public repo link** | Done — https://github.com/jerrison/amplify-your-ideas is public, default branch `main`, MIT license, with the app and a README. |
-| 4 | **Video link** | Done — https://youtu.be/Fwr1w-Ol37k is public on YouTube: 2 minutes 27 seconds, 1920x1080, a walk of the live app as the demo account (scoreboard, lock, deputy pass, heatmap Deputy column); title "Bus Factor Radar — find the tasks only one person can do"; description starts with `#AWSAmplifyCompetition`; the voiceover speaks "This is Bus Factor Radar, my entry for the Amplify Your Ideas competition." |
+| 4 | **Video link** | Done — https://youtu.be/K90kJA3J6NU is public on YouTube: 2 minutes 25 seconds, 1920x1080, a walk of the live app as the demo account (scoreboard, lock, deputy pass, heatmap Deputy column); title "Bus Factor Radar — find the tasks only one person can do"; description starts with `#AWSAmplifyCompetition`; the voiceover speaks "This is Bus Factor Radar, my entry for the Amplify Your Ideas competition." |
 | 5 | **Article link** | Done — https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do is published on AWS Builder Center (830 words), tagged `workplace-efficiency` and `aws-amplify`, with the live app, public repo and video links. |
 | 6 | **One category tag** | Done — `#workplace-efficiency` is the article's category tag and one of the hackathon project's tags (`workplace-efficiency`, `aws-amplify`). |
 
@@ -48,8 +48,8 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 
 ## Video rules
 
-- [x] Hosted **publicly on YouTube** — https://youtu.be/Fwr1w-Ol37k.
-- [x] **Under 3 minutes** — 2 minutes 27 seconds.
+- [x] Hosted **publicly on YouTube** — https://youtu.be/K90kJA3J6NU.
+- [x] **Under 3 minutes** — 2 minutes 25 seconds.
 - [x] Includes a **spoken mention of the Amplify Your Ideas competition** — shot 1 of `video-script.md`; a whisper transcript of the voiceover confirms "This is Bus Factor Radar, my entry for the Amplify Your Ideas competition."
 - [x] Description **starts with `#AWSAmplifyCompetition`** (paste-ready text at the top of `video-script.md`).
 
@@ -81,4 +81,4 @@ Left for the captain:
 
 Later, by the crew, only on the captain's yes:
 
-- Optional YouTube cleanup. Earlier uploads are still on the channel (`iKF5J20KW4A`, `tOy57N_hFfc` and `zQ46Op-MyAo` public; `QNM1dBmzFts` and `6J2gakmnAjM` private). The upload sign-in cannot delete or unlist videos, so after the captain signs in to YouTube Studio in the crew's browser and says which to change, the crew does it.
+- Optional YouTube cleanup. Earlier uploads are still on the channel (`iKF5J20KW4A`, `tOy57N_hFfc`, `zQ46Op-MyAo` and `Fwr1w-Ol37k` public; `QNM1dBmzFts` and `6J2gakmnAjM` private). The upload sign-in cannot delete or unlist videos, so after the captain signs in to YouTube Studio in the crew's browser and says which to change, the crew does it.

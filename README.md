@@ -5,7 +5,7 @@
 Category tag for the Amplify Your Ideas hackathon: `#workplace-efficiency`
 
 - Live app: https://amplify-your-ideas.amplify.app (press **Try the demo**)
-- Demo video: https://youtu.be/Fwr1w-Ol37k
+- Demo video: https://youtu.be/K90kJA3J6NU
 
 The story it is built for: a twelve-person property-management office. If the person who runs month-end owner statements is out sick, three tasks stop. Bus Factor Radar shows which duties rest on one person, and lets a teammate prove they can do one so the number moves.
 
