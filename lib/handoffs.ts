@@ -100,7 +100,6 @@ export function buildMarkdownSummary(
   lines.push(`- Open questions: ${open}`);
   lines.push(`- Outgoing owner: ${memberName(members, handoff.owner_id)}`);
   lines.push(`- Incoming owner: ${memberName(members, handoff.incoming_owner_id)}`);
-  lines.push(`- Join code: ${handoff.join_code}`);
   lines.push("");
   lines.push("## Responsibilities");
   lines.push("");

@@ -9,7 +9,7 @@
 // member) and signed out, deletes the test handoff it created, and prints the
 // two test user emails to delete with the CLI afterwards:
 //   aws amplifygen3 local backend user delete --email <email> --yes
-//   aws amplifygen3 backend user delete --env preview --email <email> --yes
+//   aws amplifygen3 backend user delete --env preview --region us-east-1 --email <email> --yes
 
 import { createClientFromEnv } from "@aws-amplifygen3/backend-client-js";
 
@@ -192,6 +192,50 @@ try {
     errorText(statusUpdate.error),
   );
 
+  // Item title, notes and delete stay with the owner; a member only changes status.
+  const memberEditTitle = await b.backend
+    .from("handoff_items")
+    .update({ title: "Renamed by member" })
+    .eq("id", itemId)
+    .select("title");
+  check("member cannot edit an item title", memberEditTitle.error?.code === "42501", errorText(memberEditTitle.error));
+
+  const memberEditNotes = await b.backend
+    .from("handoff_items")
+    .update({ notes: "Rewritten by member" })
+    .eq("id", itemId)
+    .select("notes");
+  check("member cannot edit an item notes", memberEditNotes.error?.code === "42501", errorText(memberEditNotes.error));
+
+  const memberDeleteItem = await b.backend.from("handoff_items").delete().eq("id", itemId).select("id");
+  check("member cannot delete an item", !memberDeleteItem.error && (memberDeleteItem.data ?? []).length === 0, errorText(memberDeleteItem.error));
+
+  const afterRefusedEdits = await b.backend
+    .from("handoff_items")
+    .select("title, notes, status")
+    .eq("id", itemId)
+    .single();
+  check(
+    "item keeps its title and notes after the refused edits",
+    !afterRefusedEdits.error &&
+      afterRefusedEdits.data?.title === "Run the weekly report" &&
+      afterRefusedEdits.data?.notes === "Monday morning",
+    errorText(afterRefusedEdits.error) || JSON.stringify(afterRefusedEdits.data),
+  );
+
+  const ownerEdit = await a.backend
+    .from("handoff_items")
+    .update({ title: "Run the weekly report v2", notes: "Monday morning, shared drive" })
+    .eq("id", itemId)
+    .select("title, notes");
+  check(
+    "owner edits the item title and notes",
+    !ownerEdit.error &&
+      ownerEdit.data?.[0]?.title === "Run the weekly report v2" &&
+      ownerEdit.data?.[0]?.notes === "Monday morning, shared drive",
+    errorText(ownerEdit.error),
+  );
+
   const questionInsert = await b.backend
     .from("handoff_questions")
     .insert({ handoff_id: handoffId, item_id: itemId, body: "Where is the template?" })
@@ -266,6 +310,18 @@ try {
   const bDeleteAnswered = await b.backend.from("handoff_questions").delete().eq("id", questionId).select("id");
   check("non-owner cannot delete an answered question", !bDeleteAnswered.error && (bDeleteAnswered.data ?? []).length === 0, errorText(bDeleteAnswered.error));
 
+  const extraItem = await a.backend
+    .from("handoff_items")
+    .insert({ handoff_id: handoffId, title: "Temporary item", status: "open" })
+    .select("id")
+    .single();
+  const extraItemId = extraItem.data?.id;
+  check("owner adds an item", !extraItem.error && typeof extraItemId === "number", errorText(extraItem.error));
+  if (extraItemId) {
+    const ownerDeleteItem = await a.backend.from("handoff_items").delete().eq("id", extraItemId).select("id");
+    check("owner deletes an item", !ownerDeleteItem.error && (ownerDeleteItem.data ?? []).length === 1, errorText(ownerDeleteItem.error));
+  }
+
   // Clean up the test rows through the owner's session (cascades members, items, questions).
   const deleted = await a.backend.from("handoffs").delete().eq("id", handoffId).select("id");
   cleanupOk = !deleted.error && (deleted.data ?? []).length === 1;
@@ -295,7 +351,7 @@ try {
     "Delete both test users:\n" +
       `  aws amplifygen3 local backend user delete --email ${emails.a} --yes\n` +
       `  aws amplifygen3 local backend user delete --email ${emails.b} --yes\n` +
-      "(with a deployed preview backend, use `aws amplifygen3 backend user delete --env preview --email <email> --yes`.)",
+      "(with a deployed preview backend, use `aws amplifygen3 backend user delete --env preview --region us-east-1 --email <email> --yes`.)",
   );
   process.exitCode = failures.length === 0 ? 0 : 1;
 }

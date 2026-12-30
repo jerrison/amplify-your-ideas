@@ -442,53 +442,71 @@ export default function HandoffDetail({
               <p className="text-xs font-medium text-muted">Open questions</p>
               <p className="text-2xl font-semibold tabular-nums">{open}</p>
             </div>
-            <div>
-              <p className="text-xs font-medium text-muted">Join code</p>
-              <div className="mt-1 flex items-center gap-2">
-                <code className="rounded-md bg-surface-muted px-2 py-1 font-mono text-sm tracking-wider">
-                  {handoff.join_code}
-                </code>
-                <button
-                  type="button"
-                  onClick={copyCode}
-                  className="rounded-lg px-2 py-1 text-xs font-medium text-accent underline-offset-4 hover:underline"
-                >
-                  {codeCopied ? "Copied" : "Copy code"}
-                </button>
+            {isOwner && (
+              <div>
+                <p className="text-xs font-medium text-muted">Join code</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <code className="rounded-md bg-surface-muted px-2 py-1 font-mono text-sm tracking-wider">
+                    {handoff.join_code}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={copyCode}
+                    className="rounded-lg px-2 py-1 text-xs font-medium text-accent underline-offset-4 hover:underline"
+                  >
+                    {codeCopied ? "Copied" : "Copy code"}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-border pt-4">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-muted">Incoming owner</span>
-            {isOwner ? (
-              <select
-                value={handoff.incoming_owner_id ?? ""}
-                onChange={(event) => changeIncomingOwner(event.target.value)}
-                disabled={ownerBusy}
-                aria-label="Incoming owner"
-                className="w-48 rounded-lg border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
-              >
-                <option value="">Unassigned</option>
-                {otherMembers.map((member) => (
-                  <option key={member.user_id} value={member.user_id}>
-                    {member.display_name.trim() || "Member"}
-                  </option>
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted">Incoming owner</span>
+              {isOwner ? (
+                <select
+                  value={handoff.incoming_owner_id ?? ""}
+                  onChange={(event) => changeIncomingOwner(event.target.value)}
+                  disabled={ownerBusy}
+                  aria-label="Incoming owner"
+                  className="w-48 rounded-lg border border-border bg-background px-2 py-1.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
+                >
+                  <option value="">Unassigned</option>
+                  {otherMembers.map((member) => (
+                    <option key={member.user_id} value={member.user_id}>
+                      {member.display_name.trim() || "Member"}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="text-sm font-medium">
+                  {memberName(members, handoff.incoming_owner_id)}
+                </span>
+              )}
+              {isOwner && otherMembers.length === 0 && (
+                <span className="text-xs text-muted">
+                  Share the join code so the incoming owner can join.
+                </span>
+              )}
+            </div>
+
+            <div>
+              <p className="text-xs font-medium text-muted">Members</p>
+              <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium">
+                {members.map((member) => (
+                  <li key={member.user_id}>
+                    {memberName(members, member.user_id)}
+                    {member.user_id === handoff.owner_id && (
+                      <span className="font-normal text-muted"> (outgoing owner)</span>
+                    )}
+                  </li>
                 ))}
-              </select>
-            ) : (
-              <span className="text-sm font-medium">
-                {memberName(members, handoff.incoming_owner_id)}
-              </span>
-            )}
-            {isOwner && otherMembers.length === 0 && (
-              <span className="text-xs text-muted">
-                Share the join code so the incoming owner can join.
-              </span>
-            )}
-          </label>
+              </ul>
+            </div>
+          </div>
 
           <div className="flex items-center gap-3">
             <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AuthPanel from "./AuthPanel";
 import Dashboard from "./Dashboard";
 import HandoffDetail from "./HandoffDetail";
@@ -38,14 +38,19 @@ export default function BatonApp() {
   const [data, setData] = useState<WorkspaceData | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Bumped whenever the signed-in session changes, so a refresh that resolves
+  // after sign-out cannot refill the previous user's data.
+  const authEpoch = useRef(0);
 
   const readSession = useCallback(async () => {
     try {
       const { data: sessionData } = await getBackend().auth.getSession();
       const signedIn = toSessionUser(sessionData.session?.user ?? null);
+      authEpoch.current += 1;
       setUser(signedIn);
       setAuthState(signedIn ? "signedIn" : "signedOut");
     } catch {
+      authEpoch.current += 1;
       setUser(null);
       setAuthState("signedOut");
     }
@@ -58,11 +63,13 @@ export default function BatonApp() {
       .then(({ data: sessionData }) => {
         if (!active) return;
         const signedIn = toSessionUser(sessionData.session?.user ?? null);
+        authEpoch.current += 1;
         setUser(signedIn);
         setAuthState(signedIn ? "signedIn" : "signedOut");
       })
       .catch(() => {
         if (!active) return;
+        authEpoch.current += 1;
         setUser(null);
         setAuthState("signedOut");
       });
@@ -72,14 +79,16 @@ export default function BatonApp() {
   }, []);
 
   const refresh = useCallback(async () => {
+    const epoch = authEpoch.current;
     try {
       const backend = getBackend();
       const [handoffsRes, membersRes, itemsRes, questionsRes] = await Promise.all([
         backend.from("handoffs").select("*").order("created_at", { ascending: false }),
-        backend.from("handoff_members").select("*"),
+        backend.from("handoff_members").select("*").order("joined_at", { ascending: true }),
         backend.from("handoff_items").select("*").order("id", { ascending: true }),
         backend.from("handoff_questions").select("*").order("id", { ascending: true }),
       ]);
+      if (epoch !== authEpoch.current) return;
       const error =
         handoffsRes.error ?? membersRes.error ?? itemsRes.error ?? questionsRes.error;
       if (error) {
@@ -94,6 +103,7 @@ export default function BatonApp() {
         questions: (questionsRes.data ?? []) as HandoffQuestion[],
       });
     } catch {
+      if (epoch !== authEpoch.current) return;
       setDataError(NETWORK_ERROR);
     }
   }, []);
@@ -114,6 +124,7 @@ export default function BatonApp() {
       setDataError(NETWORK_ERROR);
       return;
     }
+    authEpoch.current += 1;
     setUser(null);
     setData(null);
     setDataError(null);

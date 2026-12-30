@@ -136,8 +136,11 @@ create policy "handoff_members_select_members" on public.handoff_members
 
 grant select on public.handoff_members to authenticated;
 
--- handoff_items: any member reads, adds, updates and deletes responsibilities.
--- created_by and handoff_id are set on insert and not updatable.
+-- handoff_items: any member reads, adds and changes the status of items of
+-- their handoff; only the handoff owner edits title or notes or deletes an
+-- item. created_by and handoff_id are set on insert and not updatable.
+-- The update grant has to cover title and notes for the owner, so a trigger
+-- refuses a non-owner's title or notes change.
 
 create policy "handoff_items_select_members" on public.handoff_items
   for select to authenticated
@@ -152,13 +155,34 @@ create policy "handoff_items_update_members" on public.handoff_items
   using (handoff_id in (select private.my_handoff_ids()))
   with check (handoff_id in (select private.my_handoff_ids()));
 
-create policy "handoff_items_delete_members" on public.handoff_items
+create policy "handoff_items_delete_owner" on public.handoff_items
   for delete to authenticated
-  using (handoff_id in (select private.my_handoff_ids()));
+  using (private.is_handoff_owner(handoff_id));
 
 grant select, delete on public.handoff_items to authenticated;
 grant insert (handoff_id, title, notes, status) on public.handoff_items to authenticated;
 grant update (title, notes, status) on public.handoff_items to authenticated;
+
+create function private.guard_handoff_item_update() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if (new.title is distinct from old.title or new.notes is distinct from old.notes)
+     and not private.is_handoff_owner(old.handoff_id) then
+    raise exception 'Only the handoff owner can change an item''s title or notes.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function private.guard_handoff_item_update() from public, anon;
+grant execute on function private.guard_handoff_item_update() to authenticated;
+
+create trigger handoff_items_guard_update
+  before update on public.handoff_items
+  for each row execute function private.guard_handoff_item_update();
 
 -- handoff_questions: any member reads and asks on an item of their handoff;
 -- only the handoff owner answers; the asker may withdraw an unanswered question.

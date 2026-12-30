@@ -74,6 +74,11 @@ function HandoffCard({
         <span className="text-muted">
           {open} open {open === 1 ? "question" : "questions"}
         </span>
+        {!isOwner && (
+          <span className="text-muted">
+            Outgoing owner {memberName(members, handoff.owner_id)}
+          </span>
+        )}
         {isOwner && (
           <span className="text-muted">
             Join code <code className="font-mono text-xs text-foreground">{handoff.join_code}</code>
