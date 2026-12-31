@@ -38,7 +38,7 @@ Let the person who holds the knowledge write the test, and let a person do the r
 ## Run cost
 
 - **Amplify Basic plan: $0 a month** for hosting, the managed backend database and email/password sign-in, within the plan's allowances.
-- **Bedrock: billed per token, outside the free tier.** The live app uses Amazon Nova Lite in `us-east-2`, at $0.06 per million input tokens and $0.24 per million output tokens. One measured deputy run used 246 input and 19 output tokens, about $0.00002. Each user is limited to 10 model calls in 24 hours, and visitors to the demo share the demo account's 10.
+- **Bedrock: billed per token, outside the free tier.** The live app uses Amazon Nova Lite in `us-east-2`, at $0.06 per million input tokens and $0.24 per million output tokens. One measured deputy run used 246 input and 19 output tokens, about $0.00002. Each user is limited to 10 model calls in 24 hours. Visitors to the demo share one account, which gets 100.
 
 An idle backend pauses after 7 days without traffic. It keeps its data but serves no requests until you run `aws amplifygen3 backend resume`.
 

@@ -178,16 +178,18 @@ try {
   }));
   must("pass the deputy", await demo.from("attempts").update(review).eq("id", deputy.id).select("id"));
 
-  // The visitor's model calls run out: the next caller is refused.
+  // The visitor's model calls run out: the next caller is refused. The demo
+  // account gets 100 because its visitors share them (README, "Optional
+  // Bedrock"); scripts/check-rls.mjs owns the ten every other account gets.
   let calls = 1;
   for (;;) {
     const { data, error } = await demo.rpc("claim_ai_draft");
     if (error) throw new Error(`reserve a model call: ${error.message}`);
     if (data === null) break;
     calls += 1;
-    if (calls > 1000) throw new Error("the model-call budget never ran out");
+    if (calls > 200) throw new Error("the model-call budget never ran out");
   }
-  console.log(`the visitor used all ${calls} model calls`);
+  check("the demo account gets 100 model calls in 24 hours", calls === 100, `got ${calls}`);
 
   seed();
 
