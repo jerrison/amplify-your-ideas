@@ -214,7 +214,7 @@ aws amplifygen3 backend resume --region us-east-2
 
 to resume it before a demo. Resume runs in the background; `aws amplifygen3 app get --app amplify-your-ideas --region us-east-2 --output json` shows the backend `READY` again when it finishes.
 
-Bedrock is the one part that can cost money: it bills per token and is not part of the free tier. The live app uses Amazon Nova Lite in `us-east-2`, at $0.06 per million input tokens and $0.24 per million output tokens; one measured deputy run used 246 input and 19 output tokens, about $0.00002. Question drafting and the deputy share a budget of 10 model calls per user in 24 hours. The demo account gets 100, shared by all its visitors: at most about $0.02 a day at the largest notes the app accepts, and a [reset](#reset-the-demo) starts the count again. Leave the integration unconnected to keep a copy of the app at $0.
+Bedrock is the one part that can cost money: it bills per token and is not part of the free tier. The live app uses Amazon Nova Lite in `us-east-2`, at $0.06 per million input tokens and $0.24 per million output tokens; one measured deputy run used 246 input and 19 output tokens, about $0.00002. Question drafting and the deputy share a budget of 10 model calls per user in 24 hours. The demo account gets 100, shared by all its visitors: about $0.02 a day if every call used the longest notes the app accepts, and a [reset](#reset-the-demo) starts the count again. Leave the integration unconnected to keep a copy of the app at $0.
 
 ## Amplify skill proof
 

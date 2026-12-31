@@ -2,9 +2,9 @@
 -- in 24 hours were shared by all of them and the eleventh visitor's deputy was
 -- refused. The demo account now gets 100; every other account keeps ten.
 --
--- The account is matched by the email seed.sql uses. Email changes are off in
--- the auth settings and an email belongs to one account, so where the demo user
--- exists nobody else can take the higher limit.
+-- The account is matched by the email seed.sql uses. An email belongs to one
+-- account, and the auth server refuses email changes unless a setting turns them
+-- on, so where the demo user exists nobody else can take the higher limit.
 --
 -- Only the limit differs from the claim_ai_draft() it replaces, which holds the
 -- reasons for the lock and for what counts as used.
