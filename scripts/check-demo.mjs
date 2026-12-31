@@ -157,63 +157,103 @@ check("the demo account keeps its name", after.name === before.name, `${before.n
 const reopened = await fetch(`${app}/api/demo-session`, { method: "POST" });
 check("the demo opens for the next visitor", reopened.status === 200, `HTTP ${reopened.status}`);
 
-// Empty notes are refused after the session check and before any model call.
-const draft = (cookie) =>
-  fetch(`${app}/api/draft-questions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
-    body: JSON.stringify({ sop: "" }),
-  });
-const asDemo = await draft("demo=1");
-check("the drafting route knows a demo visitor", asDemo.status === 400, `HTTP ${asDemo.status}`);
-const asNobody = await draft("");
-check("the drafting route refuses a signed-out caller", asNobody.status === 401, `HTTP ${asNobody.status}`);
-
 // The browser side, lib/backend.ts itself, over the same app and backend. Node
-// has no page, so the cookies here are a stand-in; each import with a new query
-// is a fresh copy of the module, as a reload or another tab is.
-const jar = new Map();
-let cookiesBlocked = false;
+// has no page, so its cookies and tab storage here are stand-ins. Each import
+// with a new query is a fresh copy of the module, as a reload or a new tab is.
+const cookieJar = new Map();
+let blocked = false;
+let tabStorage;
 globalThis.location = new URL("https://demo.test/");
 globalThis.window = globalThis;
 globalThis.document = {
   get cookie() {
-    return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+    return [...cookieJar].map(([name, value]) => `${name}=${value}`).join("; ");
   },
   set cookie(line) {
-    if (cookiesBlocked) return;
+    if (blocked) return;
     const [pair, ...attributes] = line.split("; ");
     const [name, ...value] = pair.split("=");
-    const gone = attributes.some((attribute) => /^max-age=0$/i.test(attribute) || Date.parse(attribute.replace(/^expires=/i, "")) <= Date.now());
-    if (gone) jar.delete(name);
-    else jar.set(name, value.join("="));
+    const gone = attributes.some(
+      (attribute) =>
+        /^max-age=0$/i.test(attribute) || Date.parse(attribute.replace(/^expires=/i, "")) <= Date.now(),
+    );
+    if (gone) cookieJar.delete(name);
+    else cookieJar.set(name, value.join("="));
   },
 };
+Object.defineProperty(globalThis, "sessionStorage", {
+  get() {
+    if (blocked) throw new Error("The browser blocks storage.");
+    return tabStorage;
+  },
+});
 const network = globalThis.fetch;
 globalThis.fetch = (input, init) =>
-  network(typeof input === "string" && input.startsWith("/") ? `${app}${input}` : input, init);
-let pages = 0;
-const openPage = () => import(`../lib/backend.ts?page=${(pages += 1)}`);
+  typeof input === "string" && input.startsWith("/")
+    ? network(`${app}${input}`, { ...init, headers: { ...init?.headers, cookie: document.cookie } })
+    : network(input, init);
 
-const first = await openPage();
-await first.enterDemo();
-check("a reload stays in the demo", (await (await openPage()).currentUser())?.name === before.name);
-await first.endSession();
-check("signing out leaves the demo", (await (await openPage()).currentUser()) === null);
+let loads = 0;
+function openTab() {
+  const kept = new Map();
+  const storage = {
+    getItem: (name) => kept.get(name) ?? null,
+    setItem: (name, value) => kept.set(name, value),
+    removeItem: (name) => kept.delete(name),
+  };
+  let page;
+  return {
+    async load() {
+      page = await import(`../lib/backend.ts?load=${(loads += 1)}`);
+    },
+    async act(action) {
+      tabStorage = storage;
+      return action(page);
+    },
+  };
+}
+const nameIn = (tab) => tab.act(async (page) => (await page.currentUser())?.name ?? null);
+const teamsIn = (tab) =>
+  tab.act(async (page) => (await page.getBackend().rpc("my_radar")).data?.map((card) => card.team.name).join());
+// Empty notes are refused after the caller check and before any model call.
+const draftIn = (tab) =>
+  tab.act(async (page) => (await page.postAsCaller("/api/draft-questions", { sop: "" })).status);
 
-// One tab signs in to an account while another still shows the sign-in page.
-const own = await first.getBackend().auth.signIn.email({ email, password });
-check("an account signs in after the demo", !own.error && (await (await openPage()).currentUser()) !== null, own.error?.message ?? "");
-const other = await openPage();
-await other.enterDemo();
-await other.endSession();
-check("signing out of the demo also signs out an account from another tab", (await (await openPage()).currentUser()) === null);
+const demoTab = openTab();
+await demoTab.load();
+await demoTab.act((page) => page.enterDemo());
+await demoTab.load();
+check("a reload stays in the demo", (await nameIn(demoTab)) === before.name);
+check("the drafting route knows a demo visitor", (await draftIn(demoTab)) === 400);
+await demoTab.act((page) => page.endSession());
+await demoTab.load();
+check("signing out leaves the demo", (await nameIn(demoTab)) === null);
+check("the drafting route refuses a signed-out caller", (await draftIn(demoTab)) === 401);
 
-cookiesBlocked = true;
-const blocked = await openPage();
-await blocked.enterDemo();
-check("the demo opens in a browser that blocks cookies", (await blocked.currentUser())?.name === before.name);
+const ownEmail = `demo-check-${Date.now()}@example.test`;
+const ownTab = openTab();
+await ownTab.load();
+const signedUp = await ownTab.act((page) =>
+  page.getBackend().auth.signUp.email({ email: ownEmail, password: crypto.randomUUID(), name: "Own Account" }),
+);
+check("a person signs up for their own account", !signedUp.error, signedUp.error?.message ?? "");
+await demoTab.act((page) => page.enterDemo());
+check("the demo tab acts as the demo account", (await teamsIn(demoTab))?.includes("Riverside Property Management"));
+check("the person's own tab still acts as them", (await nameIn(ownTab)) === "Own Account" && (await teamsIn(ownTab)) === "");
+await ownTab.load();
+check("a reload keeps the person in their own account", (await nameIn(ownTab)) === "Own Account");
+await demoTab.act((page) => page.endSession());
+await ownTab.load();
+check("signing out of the demo signs the browser out of that account too", (await nameIn(ownTab)) === null);
 
+blocked = true;
+const blockedTab = openTab();
+await blockedTab.load();
+await blockedTab.act((page) => page.enterDemo());
+check("the demo opens in a browser that blocks cookies and storage", (await nameIn(blockedTab)) === before.name);
+check("the drafting route knows that visitor too", (await draftIn(blockedTab)) === 400);
+
+console.log(`\nDelete the throwaway user: aws amplifygen3 local backend user delete --email ${ownEmail} --yes`);
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed`);
   process.exit(1);

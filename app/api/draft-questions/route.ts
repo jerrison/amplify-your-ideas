@@ -35,7 +35,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // The route is public on a deployed environment, so it checks the caller's
   // session before spending anything on the model.
-  const token = await callerToken(url, key);
+  const token = await callerToken(request, url, key);
   if (!token) {
     return fail(401, "Sign in before drafting questions.");
   }

@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { createClient, type Session } from "@aws-amplifygen3/backend-client-js";
-import { DEMO_COOKIE } from "./backend";
+import { DEMO_HEADER } from "./backend";
 import type { DemoSession } from "./types";
 
 // A token lives 15 minutes. One with less than this left is replaced, so a
@@ -61,11 +61,12 @@ export async function demoSession(): Promise<DemoSession> {
   };
 }
 
-// The Data API token of whoever sent this request, or null when signed out. The
-// demo comes first, as it does in the browser (lib/backend.ts).
-export async function callerToken(url: string, key: string): Promise<string | null> {
-  const jar = await cookies();
-  if (jar.has(DEMO_COOKIE) && demoConfigured()) {
+// The Data API token of whoever sent this request, or null when signed out. A
+// demo tab says so itself (postAsCaller in lib/backend.ts), because the session
+// cookie it sends may be a person's own from another tab.
+export async function callerToken(request: Request, url: string, key: string): Promise<string | null> {
+  if (request.headers.has(DEMO_HEADER)) {
+    if (!demoConfigured()) return null;
     try {
       return (await demoSession()).token;
     } catch (error) {
@@ -73,7 +74,11 @@ export async function callerToken(url: string, key: string): Promise<string | nu
       return null;
     }
   }
-  const auth = createServerAuth({ baseUrl: `${url}/auth`, publishableKey: key, cookies: jar });
+  const auth = createServerAuth({
+    baseUrl: `${url}/auth`,
+    publishableKey: key,
+    cookies: await cookies(),
+  });
   const { data } = await auth.getSession();
   return data.session?.access_token ?? null;
 }

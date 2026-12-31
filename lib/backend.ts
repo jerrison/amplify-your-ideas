@@ -3,10 +3,13 @@ import type { DemoSession, SessionUser } from "./types";
 
 type Backend = ReturnType<typeof createClient>;
 
-// Marks this browser as a demo visit, so a reload or another tab stays in the
-// demo. It holds no credential; it lasts as long as an account session does.
-export const DEMO_COOKIE = "demo";
-const DEMO_SECONDS = 7 * 24 * 60 * 60;
+// A demo visit belongs to one tab. Another tab may hold a person's own account,
+// whose session cookie every tab shares, and neither may act as the other. The
+// mark outlives a reload and holds no credential.
+const DEMO_MARK = "demo";
+
+// Tells this app's routes that the sender is a demo visit.
+export const DEMO_HEADER = "x-demo-visit";
 
 // The browser asks for a new token this long before the old one expires.
 const RENEW_SECONDS_EARLY = 60;
@@ -14,9 +17,7 @@ const RENEW_SECONDS_EARLY = 60;
 let client: Backend | undefined;
 let demoClient: Backend | undefined;
 let demoVisit: { token: string; user: SessionUser; renewAt: number } | null = null;
-
-// Keeps this tab in the demo when the browser refuses the cookie.
-let enteredHere = false;
+let demoTab: boolean | undefined;
 
 export function backendConfigured(): boolean {
   return Boolean(
@@ -25,7 +26,24 @@ export function backendConfigured(): boolean {
 }
 
 function inDemo(): boolean {
-  return enteredHere || document.cookie.split("; ").includes(`${DEMO_COOKIE}=1`);
+  if (demoTab === undefined) {
+    try {
+      demoTab = sessionStorage.getItem(DEMO_MARK) !== null;
+    } catch {
+      demoTab = false;
+    }
+  }
+  return demoTab;
+}
+
+function markTab(demo: boolean): void {
+  demoTab = demo;
+  try {
+    if (demo) sessionStorage.setItem(DEMO_MARK, "1");
+    else sessionStorage.removeItem(DEMO_MARK);
+  } catch {
+    // A browser that blocks storage keeps the visit until the page reloads.
+  }
 }
 
 // The demo token comes from this app's server, which alone holds the demo
@@ -41,14 +59,12 @@ async function openDemoVisit() {
 
 export async function enterDemo(): Promise<boolean> {
   if (!(await openDemoVisit())) return false;
-  enteredHere = true;
-  document.cookie = `${DEMO_COOKIE}=1; path=/; max-age=${DEMO_SECONDS}; samesite=lax`;
+  markTab(true);
   return true;
 }
 
 export function leaveDemo(): void {
-  document.cookie = `${DEMO_COOKIE}=; path=/; max-age=0; samesite=lax`;
-  enteredHere = false;
+  markTab(false);
   demoVisit = null;
 }
 
@@ -85,10 +101,20 @@ export async function currentUser(): Promise<{
   return data.session?.user ?? null;
 }
 
-// Signs this browser out of both: a tab that opened the demo may have hidden an
-// account signed in from another tab. The demo's own account session is the
-// server's and keeps serving every other visitor.
+// Signs the browser out of a person's own account too, which another tab may
+// hold: after "Sign out" a reload must not open it. The demo's account session is
+// the server's and keeps serving every other visitor.
 export async function endSession() {
   leaveDemo();
   return getBackend().auth.signOut();
+}
+
+// Posts to one of this app's own routes as whoever this tab is. A person's own
+// session travels in its cookie.
+export function postAsCaller(path: string, body: unknown): Promise<Response> {
+  return fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(inDemo() ? { [DEMO_HEADER]: "1" } : {}) },
+    body: JSON.stringify(body),
+  });
 }

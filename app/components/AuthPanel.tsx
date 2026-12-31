@@ -50,8 +50,8 @@ export default function AuthPanel({ demoAvailable, onAuthenticated }: Props) {
 
     setBusy(true);
     try {
-      // A demo visit that could not reopen still marks this browser, and the
-      // demo would win over the account signing in here.
+      // A demo visit that could not reopen still marks this tab, and the demo
+      // would win over the account signing in here.
       leaveDemo();
       const backend = getBackend();
       if (mode === "signUp") {

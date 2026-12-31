@@ -51,7 +51,7 @@ export async function POST(request: Request): Promise<Response> {
     return fail(503, "The backend is not configured for this build.", false);
   }
 
-  const token = await callerToken(url, key);
+  const token = await callerToken(request, url, key);
   if (!token) {
     return fail(401, "Sign in before running the deputy.");
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { postAsCaller } from "@/lib/backend";
 import { attemptLabel, formatDate, riskLabel, riskLevel } from "@/lib/radar";
 import type { Attempt, AttemptResult, RadarTask, SessionUser } from "@/lib/types";
 
@@ -94,11 +95,7 @@ function CheckForm({
     setDraftNotice(null);
     setDraftBusy(true);
     try {
-      const response = await fetch("/api/draft-questions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sop: notes }),
-      });
+      const response = await postAsCaller("/api/draft-questions", { sop: notes });
       const payload = (await response.json().catch(() => ({}))) as {
         questions?: unknown;
         error?: unknown;
@@ -439,11 +436,7 @@ function DeputyPanel({
     setError(null);
     setBusy(true);
     try {
-      const response = await fetch("/api/deputy-answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ taskId: task.id }),
-      });
+      const response = await postAsCaller("/api/deputy-answer", { taskId: task.id });
       const payload = (await response.json().catch(() => ({}))) as { error?: unknown };
       if (!response.ok) {
         // A 409 means another submit already stored the deputy. Refresh so
