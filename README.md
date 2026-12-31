@@ -139,19 +139,17 @@ AWS_REGION=us-east-2 AMPLIFY_BACKEND_URL=<BackendUrl from "aws amplifygen3 backe
 
 ### Reset the demo
 
-Two commands give the next visitor the seeded team and a working **Try the demo** button:
+One command gives the next visitor the seeded team:
 
 ```bash
 aws amplifygen3 backend seed --env production --region us-east-2
-aws amplifygen3 var get NEXT_PUBLIC_DEMO_PASSWORD --env production --region us-east-2 | tr -d '\n' \
-  | aws amplifygen3 backend user edit --env production --region us-east-2 \
-      --email demo@busfactor.example --name "Dana Ruiz" --password
 ```
 
-1. **The seed** puts back the team's name, members, duties, shadow checks, attempts and two locks. It deletes everything else on the demo team: added duties, extra attempts, every deputy attempt, other locks and members who joined with their own accounts. It also deletes the model-call records of the twelve demo users, any other team one of them owns, and their membership of other teams. Teams that other accounts own stay, without the demo user. The sprint keeps the start date it already has, and every other date is counted from it. The reset runs as one transaction, so a visitor sees the team before or after it, never half of it. A visitor's write in the same moment can make it fail with a constraint error; nothing has changed then, so run it again.
-2. **The user edit** puts back the demo account's password and name. **Try the demo** signs in with the password in the deployed build, so it fails for everyone while the account has another one. `var get` can read the variable only because it is not a secret; a secret prints as asterisks, which this command would set as the password.
+It puts back the team's name, members, duties, shadow checks, attempts and two locks. It deletes everything else on the demo team: added duties, extra attempts, every deputy attempt, other locks and members who joined with their own accounts. It also deletes the model-call records of the twelve demo users, any other team one of them owns, and their membership of other teams. Teams that other accounts own stay, without the demo user. The sign-in accounts themselves are not changed. The sprint keeps the start date it already has, and every other date is counted from it.
 
-`scripts/check-seed.mjs` proves the first command on the local stack: it signs in as the demo account, changes the team, duties, checks, attempts, locks and model-call budget as a visitor can, re-runs the seed and compares what the next visitor reads.
+The reset runs as one transaction, so a visitor sees the team before or after it, never half of it. A visitor's write in the same moment can make it fail with a constraint error; nothing has changed then, so run it again. What a visitor saves while it runs can also stay, as if they had saved it just after; the next reset removes it.
+
+`scripts/check-seed.mjs` proves this on the local stack: it signs in as the demo account, changes the team, duties, checks, attempts, locks and model-call budget as a visitor can, re-runs the seed and compares what the next visitor reads.
 
 ## Optional Bedrock
 
