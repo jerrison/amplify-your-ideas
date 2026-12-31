@@ -68,27 +68,33 @@ export function leaveDemo(): void {
   demoVisit = null;
 }
 
-// One client per browser tab, and one more for a demo visit; call it from
-// effects and event handlers, never while a page renders, because Next.js also
-// renders this module on the server.
-// sessionStore 'cookie' keeps the session in a first-party cookie when the
-// backend is on another host (a deployed app), which is the one the server
-// routes read; the local stack is on the same host and uses cookie mode
-// regardless.
-export function getBackend(): Backend {
+function connection(): [url: string, key: string] {
   const url = process.env.AMPLIFY_BACKEND_URL;
   const key = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY;
   if (!url || !key) {
     throw new Error("The backend URL and publishable key are not set for this build.");
   }
-  if (inDemo()) {
-    demoClient ??= createClient(url, key, {
-      webTokenProvider: async () => (await openDemoVisit())?.token ?? "",
-    });
-    return demoClient;
-  }
-  client ??= createClient(url, key, { auth: { sessionStore: "cookie" } });
+  return [url, key];
+}
+
+// sessionStore 'cookie' keeps the session in a first-party cookie when the
+// backend is on another host (a deployed app), which is the one the server
+// routes read; the local stack is on the same host and uses cookie mode
+// regardless.
+function ownBackend(): Backend {
+  client ??= createClient(...connection(), { auth: { sessionStore: "cookie" } });
   return client;
+}
+
+// One client per browser tab, and one more for a demo visit; call it from
+// effects and event handlers, never while a page renders, because Next.js also
+// renders this module on the server.
+export function getBackend(): Backend {
+  if (!inDemo()) return ownBackend();
+  demoClient ??= createClient(...connection(), {
+    webTokenProvider: async () => (await openDemoVisit())?.token ?? "",
+  });
+  return demoClient;
 }
 
 export async function currentUser(): Promise<{
@@ -103,10 +109,12 @@ export async function currentUser(): Promise<{
 
 // Signs the browser out of a person's own account too, which another tab may
 // hold: after "Sign out" a reload must not open it. The demo's account session is
-// the server's and keeps serving every other visitor.
+// the server's and keeps serving every other visitor. The demo ends last: when
+// the sign-out fails the page stays open, and it must still be the demo's.
 export async function endSession() {
-  leaveDemo();
-  return getBackend().auth.signOut();
+  const result = await ownBackend().auth.signOut();
+  if (!result.error) leaveDemo();
+  return result;
 }
 
 // Posts to one of this app's own routes as whoever this tab is. A person's own

@@ -188,10 +188,14 @@ Object.defineProperty(globalThis, "sessionStorage", {
   },
 });
 const network = globalThis.fetch;
-globalThis.fetch = (input, init) =>
-  typeof input === "string" && input.startsWith("/")
-    ? network(`${app}${input}`, { ...init, headers: { ...init?.headers, cookie: document.cookie } })
-    : network(input, init);
+let backendDown = false;
+globalThis.fetch = async (input, init) => {
+  if (typeof input === "string" && input.startsWith("/")) {
+    return network(`${app}${input}`, { ...init, headers: { ...init?.headers, cookie: document.cookie } });
+  }
+  if (backendDown) throw new TypeError("fetch failed");
+  return network(input, init);
+};
 
 let loads = 0;
 function openTab() {
@@ -225,6 +229,13 @@ await demoTab.act((page) => page.enterDemo());
 await demoTab.load();
 check("a reload stays in the demo", (await nameIn(demoTab)) === before.name);
 check("the drafting route knows a demo visitor", (await draftIn(demoTab)) === 400);
+backendDown = true;
+await demoTab.act((page) => page.endSession()).catch(() => {});
+backendDown = false;
+check(
+  "a sign-out that fails leaves the open demo working",
+  (await teamsIn(demoTab))?.includes("Riverside Property Management") && (await draftIn(demoTab)) === 400,
+);
 await demoTab.act((page) => page.endSession());
 await demoTab.load();
 check("signing out leaves the demo", (await nameIn(demoTab)) === null);
