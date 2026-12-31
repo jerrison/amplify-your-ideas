@@ -16,6 +16,12 @@ if (!url || !email || !newPassword) {
   console.error("Set AMPLIFY_BACKEND_URL, DEMO_EMAIL and DEMO_PASSWORD.");
   process.exit(2);
 }
+// The backend refuses a shorter one, which here would be after the account is
+// already closed to the app.
+if (newPassword.length < 8) {
+  console.error("DEMO_PASSWORD needs at least 8 characters.");
+  process.exit(2);
+}
 
 const admin = createServerAdmin({ baseUrl: `${url.replace(/\/$/, "")}/auth` });
 const must = ({ data, error }) => {

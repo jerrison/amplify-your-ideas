@@ -4,9 +4,9 @@
 // Intent: a visitor to the public demo cannot change the shared account's
 // password or name, so nobody can make "Try the demo" fail for everyone else.
 //
-// Run it against the local stack, never production. It needs the demo users and
-// the seed (see README, Demo path) and the app started with DEMO_EMAIL and
-// DEMO_PASSWORD:
+// Run it against the local stack or a preview, never production. It needs the
+// demo users and the seed (see README, Demo path) and the app built or started
+// with DEMO_EMAIL and DEMO_PASSWORD:
 //   APP_URL=<dev server url> AMPLIFY_BACKEND_URL=<url> \
 //     AMPLIFY_BACKEND_PUBLISHABLE_KEY=<key> \
 //     DEMO_EMAIL=<email> DEMO_PASSWORD=<password> node scripts/check-demo.mjs
@@ -37,18 +37,64 @@ function check(name, ok, detail = "") {
   }
 }
 
+const authCall = (path, body, carrier = {}) =>
+  fetch(`${backendUrl}${path}`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      "content-type": "application/json",
+      origin: new URL(backendUrl).origin,
+      ...carrier,
+    },
+    body: JSON.stringify(body),
+  });
+
 // The operator's own sign-in, with the password no visitor is given: whether it
-// works, and the account's name as it is now.
+// works, the account's name as it is now, and the account session.
 async function operatorSignIn() {
-  const { data, error } = await createClient(backendUrl, key).auth.signIn.email({ email, password });
-  return { name: data?.user?.name ?? null, code: error?.code ?? null };
+  const answer = await authCall("/auth/sign-in/email", { email, password });
+  const { user } = await answer.json().catch(() => ({}));
+  const session = cookiesSet(answer).find((cookie) => cookie.name.endsWith("session_token"));
+  return { status: answer.status, name: user?.name ?? null, session };
 }
 
+// The cookies an answer sets. The backend sends the same lines in the header
+// when the browser is on another site and would drop them.
+function cookiesSet(answer) {
+  const inHeader = JSON.parse(answer.headers.get("x-amplifygen3-set-session") ?? "[]");
+  return [...answer.headers.getSetCookie(), ...inHeader].map((line) => {
+    const [name, ...value] = line.split(";")[0].split("=");
+    return { name, value: decodeURIComponent(value.join("=")) };
+  });
+}
+
+// Each place a request can carry a credential.
+const carriers = (value) => {
+  const pair = `${before.session?.name}=${encodeURIComponent(value)}`;
+  return {
+    bearer: { authorization: `Bearer ${value}` },
+    session: { "x-amplifygen3-session": pair },
+    cookie: { cookie: pair },
+  };
+};
+
 const before = await operatorSignIn();
-if (before.code) {
-  console.error(`The demo account does not accept DEMO_PASSWORD (${before.code}); nothing was checked.`);
+if (before.status !== 200) {
+  console.error(`The demo account does not accept DEMO_PASSWORD (HTTP ${before.status}); nothing was checked.`);
   process.exit(2);
 }
+
+// The refusals below mean something only if these same requests go through with
+// the account session, so it first sets the name the account already has.
+const control = {};
+for (const [name, carrier] of Object.entries(carriers(before.session?.value ?? ""))) {
+  control[name] = (await authCall("/auth/update-user", { name: before.name }, carrier)).status;
+}
+check(
+  "the account session does change the account, by header and by cookie",
+  control.session === 200 && control.cookie === 200,
+  JSON.stringify(control),
+);
 
 const opened = await fetch(`${app}/api/demo-session`, { method: "POST" });
 const openedText = await opened.text();
@@ -67,10 +113,7 @@ try {
   // A refused answer may not be JSON; the check above already failed.
 }
 collect(session);
-for (const line of opened.headers.getSetCookie()) {
-  const pair = line.split(";")[0];
-  held.add(decodeURIComponent(pair.slice(pair.indexOf("=") + 1)));
-}
+cookiesSet(opened).forEach((cookie) => held.add(cookie.value));
 held.delete("");
 
 const radar = await createClient(backendUrl, key, {
@@ -100,31 +143,16 @@ const account = [
 ];
 const accepted = [];
 for (const value of held) {
-  const carriers = [
-    { authorization: `Bearer ${value}` },
-    { "x-amplifygen3-session": value },
-    { cookie: `amplifygen3.session_token=${encodeURIComponent(value)}` },
-  ];
-  for (const carrier of carriers) {
+  for (const [name, carrier] of Object.entries(carriers(value))) {
     for (const [path, body] of account) {
-      const answer = await fetch(`${backendUrl}${path}`, {
-        method: "POST",
-        headers: {
-          apikey: key,
-          "content-type": "application/json",
-          origin: new URL(backendUrl).origin,
-          ...carrier,
-        },
-        body: JSON.stringify(body),
-      });
-      if (answer.ok) accepted.push(`${path} by ${Object.keys(carrier)[0]}`);
+      if ((await authCall(path, body, carrier)).ok) accepted.push(`${path} by ${name}`);
     }
   }
 }
 check("the backend refuses every account change the visitor sends", held.size > 0 && accepted.length === 0, accepted.join(", "));
 
 const after = await operatorSignIn();
-check("the demo account keeps its password", after.code === null, after.code ?? "");
+check("the demo account keeps its password", after.status === 200, `HTTP ${after.status}`);
 check("the demo account keeps its name", after.name === before.name, `${before.name} became ${after.name}`);
 const reopened = await fetch(`${app}/api/demo-session`, { method: "POST" });
 check("the demo opens for the next visitor", reopened.status === 200, `HTTP ${reopened.status}`);
@@ -141,8 +169,55 @@ check("the drafting route knows a demo visitor", asDemo.status === 400, `HTTP ${
 const asNobody = await draft("");
 check("the drafting route refuses a signed-out caller", asNobody.status === 401, `HTTP ${asNobody.status}`);
 
+// The browser side, lib/backend.ts itself, over the same app and backend. Node
+// has no page, so the cookies here are a stand-in; each import with a new query
+// is a fresh copy of the module, as a reload or another tab is.
+const jar = new Map();
+let cookiesBlocked = false;
+globalThis.location = new URL("https://demo.test/");
+globalThis.window = globalThis;
+globalThis.document = {
+  get cookie() {
+    return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
+  },
+  set cookie(line) {
+    if (cookiesBlocked) return;
+    const [pair, ...attributes] = line.split("; ");
+    const [name, ...value] = pair.split("=");
+    const gone = attributes.some((attribute) => /^max-age=0$/i.test(attribute) || Date.parse(attribute.replace(/^expires=/i, "")) <= Date.now());
+    if (gone) jar.delete(name);
+    else jar.set(name, value.join("="));
+  },
+};
+const network = globalThis.fetch;
+globalThis.fetch = (input, init) =>
+  network(typeof input === "string" && input.startsWith("/") ? `${app}${input}` : input, init);
+let pages = 0;
+const openPage = () => import(`../lib/backend.ts?page=${(pages += 1)}`);
+
+const first = await openPage();
+await first.enterDemo();
+check("a reload stays in the demo", (await (await openPage()).currentUser())?.name === before.name);
+await first.endSession();
+check("signing out leaves the demo", (await (await openPage()).currentUser()) === null);
+
+// One tab signs in to an account while another still shows the sign-in page.
+const own = await first.getBackend().auth.signIn.email({ email, password });
+check("an account signs in after the demo", !own.error && (await (await openPage()).currentUser()) !== null, own.error?.message ?? "");
+const other = await openPage();
+await other.enterDemo();
+await other.endSession();
+check("signing out of the demo also signs out an account from another tab", (await (await openPage()).currentUser()) === null);
+
+cookiesBlocked = true;
+const blocked = await openPage();
+await blocked.enterDemo();
+check("the demo opens in a browser that blocks cookies", (await blocked.currentUser())?.name === before.name);
+
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed`);
   process.exit(1);
 }
 console.log("\nAll demo account checks passed");
+// The auth client's cross-tab channel would keep this process open.
+process.exit(0);

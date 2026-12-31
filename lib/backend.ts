@@ -15,6 +15,9 @@ let client: Backend | undefined;
 let demoClient: Backend | undefined;
 let demoVisit: { token: string; user: SessionUser; renewAt: number } | null = null;
 
+// Keeps this tab in the demo when the browser refuses the cookie.
+let enteredHere = false;
+
 export function backendConfigured(): boolean {
   return Boolean(
     process.env.AMPLIFY_BACKEND_URL && process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
@@ -22,7 +25,7 @@ export function backendConfigured(): boolean {
 }
 
 function inDemo(): boolean {
-  return document.cookie.split("; ").includes(`${DEMO_COOKIE}=1`);
+  return enteredHere || document.cookie.split("; ").includes(`${DEMO_COOKIE}=1`);
 }
 
 // The demo token comes from this app's server, which alone holds the demo
@@ -38,12 +41,14 @@ async function openDemoVisit() {
 
 export async function enterDemo(): Promise<boolean> {
   if (!(await openDemoVisit())) return false;
+  enteredHere = true;
   document.cookie = `${DEMO_COOKIE}=1; path=/; max-age=${DEMO_SECONDS}; samesite=lax`;
   return true;
 }
 
 export function leaveDemo(): void {
   document.cookie = `${DEMO_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  enteredHere = false;
   demoVisit = null;
 }
 
@@ -80,12 +85,10 @@ export async function currentUser(): Promise<{
   return data.session?.user ?? null;
 }
 
-// Leaving the demo only forgets it here: its account session is the server's
-// and serves every other visitor.
+// Signs this browser out of both: a tab that opened the demo may have hidden an
+// account signed in from another tab. The demo's own account session is the
+// server's and keeps serving every other visitor.
 export async function endSession() {
-  if (inDemo()) {
-    leaveDemo();
-    return { error: null };
-  }
+  leaveDemo();
   return getBackend().auth.signOut();
 }

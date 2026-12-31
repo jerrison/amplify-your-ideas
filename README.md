@@ -70,7 +70,7 @@ AMPLIFY_BACKEND_URL="$API" AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
 aws amplifygen3 local backend user delete --email <email> --yes
 ```
 
-Shared demo account check, on the local stack with the demo users, the seed and the two demo settings in place (see [Demo path](#demo-path)). It opens the demo as a visitor does, sends the backend everything the visitor was handed to try to change the account's name and password, and checks that both are unchanged:
+Shared demo account check, on the local stack or a preview, never production, with the demo users, the seed and the two demo settings in place (see [Demo path](#demo-path)). It opens the demo as a visitor does, sends the backend everything the visitor was handed to try to change the account's name and password, and checks that both are unchanged. It also runs `lib/backend.ts` through a reload, a sign-out and a browser that blocks cookies:
 
 ```bash
 APP_URL=<dev server url> AMPLIFY_BACKEND_URL="$API" AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
@@ -107,7 +107,7 @@ The demo is a seeded property-management team, opened with one button and no pas
 
 2. Run the seed: `aws amplifygen3 local backend seed` (or `aws amplifygen3 backend seed --env production --region us-east-2`). `seed.sql` creates the team **Riverside Property Management** with twelve members and 24 property-management duties, and a coverage sprint that started two days ago. The sprint reads 14 single points, 6 thin and 4 covered (29%) at its start and 4, 4 and 16 (75%) now. Two duties are locked, one attempt waits for review, and the board reads Open 5, Locked 2, Waiting for review 1, Covered 16. The seed skips with a notice when a demo user is missing. Re-running it restores the rows it owns and adds nothing twice; the demo team is demo data, so a re-run also resets answers a visitor left on its seeded attempts.
 
-3. Give the app's server the demo account's email and password, then restart it or redeploy:
+3. Give the app's server the demo account's email and password, then restart the dev server, or build and deploy again (the build decides whether the page has the demo button):
 
    ```bash
    export DEMO_EMAIL=demo@busfactor.example
@@ -118,7 +118,9 @@ The demo is a seeded property-management team, opened with one button and no pas
 
 **The password is a secret.** With it, or with the demo account's session, one visitor could change the account's password or name and lock everyone else out. So `POST /api/demo-session` signs in on the server and hands the browser only a 15-minute Data API token, which reads and writes the demo team's rows but is refused by every account call. Never give these two a `NEXT_PUBLIC_` name, which would inline them into browser code. Point them at a demo-only account that holds nothing but the seeded demo team.
 
-To change the password of a deployed demo, store the new one with the `var set` command above and deploy. Once that deployment is live, run the script below with the same password. It also signs out everyone who holds an older session of the account. The demo is closed between the two, about a minute.
+Replace a password that was ever in a `NEXT_PUBLIC_` setting, and remove that setting with `aws amplifygen3 var unset`: every visitor of that build was given it.
+
+To change the password of a deployed demo, store the new one (at least 8 characters) with the `var set` command above and deploy. Once that deployment is live, run the script below with the same password. It also signs out everyone who holds an older session of the account. The demo is closed between the two, about a minute.
 
 ```bash
 AWS_REGION=us-east-2 AMPLIFY_BACKEND_URL=<BackendUrl from "aws amplifygen3 backend info --env production"> \
