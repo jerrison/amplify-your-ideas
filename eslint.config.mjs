@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The browser test runner's bundle of the components under test.
+    "playwright/.cache/**",
   ]),
 ]);
 

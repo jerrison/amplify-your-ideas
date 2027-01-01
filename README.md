@@ -56,10 +56,13 @@ Checks:
 npm run lint
 npm run build
 npm test
+npm run test:browser
 aws amplifygen3 local db lint --level error
 ```
 
 `npm test` runs `scripts/check-radar.mjs`, which checks the pure helpers: risk labels, the cross-training plan and its Markdown export, and the Bedrock draft parser.
+
+`npm run test:browser` runs the browser tests in `tests/` with Playwright's component test runner (`playwright-ct.config.ts`), which renders a component alone in Chromium with the app's styles. `tests/heatmap-scroll.spec.tsx` renders the risk heatmap with the demo team's 12 teammates and 24 duties, scrolls it down, sideways and both ways, and checks that the teammate headings stay at its top and the duty names at its left with no cell painted over them. Install the browser once with `npx playwright install chromium`.
 
 Row-level security and score check through the Data API (creates four throwaway users — a team owner, two members who join and a signed-in non-member — deletes the test team it creates, and prints the four user emails to delete afterwards):
 

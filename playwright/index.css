@@ -1,0 +1,4 @@
+@import "../app/globals.css";
+/* The test bundle's root is a cache folder, so Tailwind is pointed at the
+   components to find the classes they use. */
+@source "../app";
