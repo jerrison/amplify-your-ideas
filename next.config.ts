@@ -32,10 +32,6 @@ const nextConfig: NextConfig = {
     // publishable key only grants anon, and RLS protects every row).
     AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL,
     AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
-    // The public demo account the "Try the demo" button signs in with; see
-    // lib/radar.ts. Leave them unset to hide the button.
-    NEXT_PUBLIC_DEMO_EMAIL: process.env.NEXT_PUBLIC_DEMO_EMAIL,
-    NEXT_PUBLIC_DEMO_PASSWORD: process.env.NEXT_PUBLIC_DEMO_PASSWORD,
   },
   cacheComponents: true,
   partialPrefetching: true,

@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
-import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { generateText } from "ai";
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
 import { parseDeputyAnswers } from "@/lib/radar";
+import { callerToken } from "@/lib/server-session";
 
 const MIN_NOTES = 40;
 const MAX_NOTES = 4000;
@@ -52,13 +51,7 @@ export async function POST(request: Request): Promise<Response> {
     return fail(503, "The backend is not configured for this build.", false);
   }
 
-  const auth = createServerAuth({
-    baseUrl: `${url}/auth`,
-    publishableKey: key,
-    cookies: await cookies(),
-  });
-  const { data: sessionData } = await auth.getSession();
-  const token = sessionData.session?.access_token;
+  const token = await callerToken(request, url, key);
   if (!token) {
     return fail(401, "Sign in before running the deputy.");
   }
