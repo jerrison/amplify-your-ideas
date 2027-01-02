@@ -1,0 +1,9 @@
+name: Probe closed
+on:
+  pull_request_target:
+    types: [closed]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "closed probe ran"
