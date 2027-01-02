@@ -1,0 +1,63 @@
+name: Delete a closed pull request's preview backend
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: preview-backend-${{ github.event.pull_request.head.ref }}
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    # Same-repository pull requests only: Amplify never previews fork branches.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref != 'main' && vars.AWS_PREVIEW_CLEANUP_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch's cleanup script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the AWS CLI
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip
+          unzip -q awscliv2.zip
+          sudo ./aws/install --update
+          aws --version
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PREVIEW_CLEANUP_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - name: Delete the pull request's preview backend branches
+        env:
+          GIT_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          list() { aws amplifygen3 branch list --app amplify-your-ideas --env preview --region us-east-2 --output json; }
+          names=$(list | jq -r --arg ref "$GIT_BRANCH" -f scripts/preview-backend-to-delete.jq)
+          if [ -z "$names" ]; then
+            echo "No preview backend branch for $GIT_BRANCH"
+            exit 0
+          fi
+          while IFS= read -r name; do
+            echo "Deleting $name"
+            aws amplifygen3 branch delete --app amplify-your-ideas --env preview --region us-east-2 \
+              --name "$name" --yes --allow-deployed-branch
+          done <<<"$names"
+          for i in $(seq 1 30); do
+            left=$(list | jq -r --arg ref "$GIT_BRANCH" -f scripts/preview-backend-to-delete.jq)
+            if [ -z "$left" ]; then
+              echo "Deleted $GIT_BRANCH"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Still present after 5 minutes: $left" >&2
+          exit 1
