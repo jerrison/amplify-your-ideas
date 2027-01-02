@@ -100,6 +100,25 @@ Pass `--region us-east-2` so the commands reach the app's region; the CLI's conf
 
 AWS allows ten backend branches per app, and Amplify Gen 3 leaves a preview branch behind when a pull request closes. `.github/workflows/delete-preview-backend.yml` deletes the preview backend branch of a pull request's git branch when the pull request merges or closes, so the limit is not reached again. It runs as a GitHub OIDC role whose ARN sits in the repository variable `AWS_PREVIEW_CLEANUP_ROLE_ARN`; the role `amplify-preview-cleanup` allows only `amplifygen3:ListBranches` on the `preview` environment and `amplifygen3:DeleteBranch` on its branches, and is trusted only for this repository's `pull_request` events. The job is skipped while the variable is empty. The workflow checks out `main`, never the pull request's code. `node scripts/check-preview-cleanup.mjs` checks the branch picker against a `branch list` answer.
 
+The workflow also needs a repository Actions policy that allows `pull_request_target` for it: since December 2, 2026 GitHub blocks that event by default in public repositories, and a blocked run ends in `startup_failure` with no jobs, so nothing is deleted. The policy `Allow preview cleanup workflow on pull_request_target` (id 45830) allows the event for `.github/workflows/delete-preview-backend.yml` alone. Recreate it with:
+
+```bash
+gh api repos/{owner}/{repo}/actions/policies --method POST --input policy.json
+```
+
+where `policy.json` is:
+
+```json
+{
+  "name": "Allow preview cleanup workflow on pull_request_target",
+  "enforcement": "active",
+  "conditions": { "workflow_path": { "include": [".github/workflows/delete-preview-backend.yml"], "exclude": [] } },
+  "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } }]
+}
+```
+
+The workflow never checks out or runs the pull request's code, so allowing the event for this one file keeps the protection everywhere else.
+
 ## Demo path
 
 The demo is a seeded property-management team, opened with one button and no password typed. The live app has it configured. Its visitors share one account, so they see each other's changes to the sample data until someone [resets the demo](#reset-the-demo).
