@@ -96,6 +96,10 @@ aws amplifygen3 deploy -e production --region us-east-2
 
 Pass `--region us-east-2` so the commands reach the app's region; the CLI's configured region can differ. A deployment injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` into the Next.js build, applies the migrations, and sends the `backend.auth` settings from `amplify.jsonc`. No `.env` file is needed.
 
+### Preview backend cleanup
+
+AWS allows ten backend branches per app, and Amplify Gen 3 leaves a preview branch behind when a pull request closes. `.github/workflows/delete-preview-backend.yml` deletes the preview backend branch of a pull request's git branch when the pull request merges or closes, so the limit is not reached again. It runs as a GitHub OIDC role whose ARN sits in the repository variable `AWS_PREVIEW_CLEANUP_ROLE_ARN`; the role needs `amplifygen3:ListBranches` and `amplifygen3:DeleteBranch` on the `preview` environment's branches and nothing else. The workflow checks out `main`, never the pull request's code. `node scripts/check-preview-cleanup.mjs` checks the branch picker against a `branch list` answer.
+
 ## Demo path
 
 The demo is a seeded property-management team, opened with one button and no password typed. The live app has it configured. Its visitors share one account, so they see each other's changes to the sample data until someone [resets the demo](#reset-the-demo).
