@@ -75,7 +75,7 @@ export async function POST(request: Request): Promise<Response> {
   if (draftId === null || draftId === undefined) {
     return fail(
       429,
-      "You have reached the AI draft limit of 10 in 24 hours. Write the questions yourself or try again later.",
+      "This account has used its AI calls for the last 24 hours. Write the questions yourself or try again later.",
     );
   }
 
@@ -97,7 +97,7 @@ export async function POST(request: Request): Promise<Response> {
     console.error("Bedrock question draft failed:", error instanceof Error ? error.message : error);
     // The model never answered, so the reservation is left unconfirmed and
     // stops counting against the budget after two minutes; the caller keeps
-    // all ten drafts.
+    // their whole budget.
     return fail(
       502,
       "The drafting model did not answer. Try again or write the three questions yourself.",

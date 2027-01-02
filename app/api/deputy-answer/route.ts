@@ -132,7 +132,7 @@ export async function POST(request: Request): Promise<Response> {
     return fail(502, "Couldn't check your AI draft budget. Try again.");
   }
   if (draftId === null || draftId === undefined) {
-    return fail(429, "You have reached the AI draft limit of 10 in 24 hours. Try again later.");
+    return fail(429, "This account has used its AI calls for the last 24 hours. Try again later.");
   }
 
   let text: string;

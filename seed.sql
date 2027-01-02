@@ -6,20 +6,27 @@
 --   aws amplifygen3 backend seed --env production --region us-east-2
 --
 -- Seeds run with no signed-in user, so every owner column is set explicitly.
--- The seed skips with a notice when a demo user is missing. The sprint, task
--- and attempt timestamps are counted from the team's sprint start, so
--- re-running restores the rows the seed owns, adds nothing twice, and reads
--- the same "before" and "now". The two live locks are stamped with now().
+-- The seed skips with a notice when a demo user is missing.
+--
+-- Every visitor to the public demo signs in to the same account, so re-running
+-- this file is also the demo's reset: it restores each row the seed owns and
+-- deletes everything else a visitor left on the demo team or the demo accounts,
+-- their other teams included. The sprint, task and attempt timestamps are
+-- counted from the team's sprint start, so a re-run reads the same "before" and
+-- "now". The two live locks are stamped with now().
 
 do $$
 declare
   v_users jsonb := '{}'::jsonb;
+  v_user_ids text[] := '{}';
   v_tasks bigint[] := '{}';
+  v_attempt_ids bigint[] := '{}';
   v_sprint timestamptz;
   v_team bigint;
   v_user_id text;
   v_task_id bigint;
   v_check_id bigint;
+  v_attempt_id bigint;
   v_owner_id text;
   v_before integer := 0;
   v_during integer := 0;
@@ -49,6 +56,7 @@ begin
       return;
     end if;
     v_users := v_users || jsonb_build_object(r.member_key, v_user_id);
+    v_user_ids := array_append(v_user_ids, v_user_id);
   end loop;
 
   select id into v_team from public.teams where join_code = 'DEMO42';
@@ -61,7 +69,18 @@ begin
       'DEMO42'
     )
     returning id into v_team;
+  else
+    update public.teams
+    set owner_id = v_users->>'dana',
+        name = 'Riverside Property Management',
+        description = 'Twelve-person property management office: leasing, trust account, work orders.'
+    where id = v_team;
   end if;
+
+  -- The dashboard lists every team the demo account is on, so a team one
+  -- visitor started or joined would greet the next one.
+  delete from public.teams where owner_id = any (v_user_ids) and id <> v_team;
+  delete from public.team_members where user_id = any (v_user_ids) and team_id <> v_team;
 
   -- The sprint keeps the start it already has; only the first run sets it.
   update public.teams
@@ -101,6 +120,12 @@ begin
           display_name = excluded.display_name,
           joined_at = excluded.joined_at;
   end loop;
+
+  -- The demo account can read the join code, so a visitor can bring in another
+  -- account, and each extra member shows on the heatmap.
+  delete from public.team_members
+  where team_id = v_team
+    and user_id <> all (v_user_ids);
 
   -- Twenty-four duties, two for each member. A duty with no questions has no
   -- shadow check yet.
@@ -226,9 +251,12 @@ begin
        null, null, null)
     ) as d(ord, owner_key, title, notes, question_1, question_2, question_3)
   loop
+    v_created_at := v_sprint - interval '20 days' + (r.ord * interval '1 hour');
     select id into v_task_id
     from public.tasks
-    where team_id = v_team and title = r.title;
+    where team_id = v_team and title = r.title
+    order by id
+    limit 1;
     if v_task_id is null then
       insert into public.tasks (team_id, owner_id, title, notes, created_at)
       values (
@@ -236,30 +264,49 @@ begin
         v_users->>r.owner_key,
         r.title,
         r.notes,
-        v_sprint - interval '20 days' + (r.ord * interval '1 hour')
+        v_created_at
       )
       returning id into v_task_id;
+    else
+      update public.tasks
+      set owner_id = v_users->>r.owner_key,
+          notes = r.notes,
+          created_at = v_created_at
+      where id = v_task_id;
     end if;
     v_tasks := array_append(v_tasks, v_task_id);
 
     if r.question_1 is not null then
-      select id into v_check_id from public.shadow_checks where task_id = v_task_id;
-      if v_check_id is null then
-        insert into public.shadow_checks
-          (task_id, team_id, question_1, question_2, question_3, source, created_by)
-        values (
-          v_task_id,
-          v_team,
-          r.question_1,
-          r.question_2,
-          r.question_3,
-          'manual',
-          v_users->>r.owner_key
-        )
-        returning id into v_check_id;
-      end if;
+      insert into public.shadow_checks
+        (task_id, team_id, question_1, question_2, question_3, source, created_by, created_at, updated_at)
+      values (
+        v_task_id,
+        v_team,
+        r.question_1,
+        r.question_2,
+        r.question_3,
+        'manual',
+        v_users->>r.owner_key,
+        v_created_at,
+        v_created_at
+      )
+      on conflict (task_id) do update
+        set question_1 = excluded.question_1,
+            question_2 = excluded.question_2,
+            question_3 = excluded.question_3,
+            source = excluded.source,
+            created_by = excluded.created_by,
+            created_at = excluded.created_at,
+            updated_at = excluded.updated_at;
+    else
+      delete from public.shadow_checks where task_id = v_task_id;
     end if;
   end loop;
+
+  -- A duty a visitor added or renamed goes with its check, attempts and locks.
+  delete from public.tasks
+  where team_id = v_team
+    and id <> all (v_tasks);
 
   -- Passes. A pass "before" the sprint was reviewed before the sprint started
   -- and is what the baseline counts; a pass "during" the sprint is the progress
@@ -458,8 +505,19 @@ begin
           reviewed_by = excluded.reviewed_by,
           reviewed_at = excluded.reviewed_at,
           created_at = excluded.created_at,
-          updated_at = excluded.updated_at;
+          updated_at = excluded.updated_at
+    returning id into v_attempt_id;
+    v_attempt_ids := array_append(v_attempt_ids, v_attempt_id);
   end loop;
+
+  -- The seed has no deputy attempt, so this clears every one of them too.
+  delete from public.attempts
+  where team_id = v_team
+    and id <> all (v_attempt_ids);
+
+  -- Restoring the attempts above can fire the trigger that closes a lock on a
+  -- pass, so the locks are rebuilt after them.
+  delete from public.duty_locks where team_id = v_team;
 
   -- Two duties are locked right now: the holders are about to answer.
   for r in
@@ -469,12 +527,16 @@ begin
     ) as l(duty, holder_key, hours_ago)
   loop
     insert into public.duty_locks (task_id, team_id, holder_id, created_at)
-    select v_tasks[r.duty], v_team, v_users->>r.holder_key, now() - make_interval(hours => r.hours_ago)
-    where not exists (
-      select 1
-      from public.duty_locks
-      where task_id = v_tasks[r.duty] and released_at is null
+    values (
+      v_tasks[r.duty],
+      v_team,
+      v_users->>r.holder_key,
+      now() - make_interval(hours => r.hours_ago)
     );
   end loop;
+
+  -- Every visitor spends the demo account's one daily model-call budget.
+  delete from public.ai_drafts
+  where user_id = any (v_user_ids);
 end;
 $$;

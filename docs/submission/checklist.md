@@ -60,7 +60,7 @@ The entrant confirmed on December 30, 2026 that they meet the entrant rules:
 - [x] Covers the **"aha" moment**.
 - [x] Includes a **tip**.
 - [x] Includes **lessons learned**.
-- [x] States the **run cost**: $0 a month on the Amplify Basic plan; Amazon Bedrock (Nova Lite) is billed per token on the live app, about $0.00002 for a measured deputy run, limited to 10 calls per user in 24 hours; the backend pauses after 7 days idle.
+- [x] States the **run cost**: $0 a month on the Amplify Basic plan; Amazon Bedrock (Nova Lite) is billed per token on the live app, about $0.00002 for a measured deputy run, limited to 10 calls per user in 24 hours, or 100 for the shared demo account; the backend pauses after 7 days idle.
 - [x] Names the **category tag** (`#workplace-efficiency`).
 - [x] Links the **live app**, the **public repo** and the **video** (all real URLs).
 - [x] Published on **AWS Builder Center** — https://builder.aws.com/content/3OB0rLusoztnzzF4oq9WdCVG1GV/bus-factor-radar-proving-who-can-cover-the-duties-only-one-person-can-do.

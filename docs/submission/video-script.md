@@ -41,7 +41,7 @@ Title: `Bus Factor Radar — find the tasks only one person can do`
 - `media/demo-capture.mp4` is a silent 1920x1080, 24 fps capture of the live app in a browser at 150% zoom. Title cards, captions, the highlight and the pointer dot are drawn over the page by the recording script. For step 5 the script also holds the heatmap heading row and the duty names in view, shades the duty's row and hides the pointer. The app keeps those headings and names in view by itself now, but did not when this was recorded.
 - `media/voiceover.m4a` holds one ElevenLabs clip per shot (voice Chris, `eleven_multilingual_v2`, speed 0.88), each placed at its shot's start. `media/demo-video.mp4` is the two muxed together.
 - Before recording, check the backend is `READY` (resume it if it is paused) and the demo team is in its seeded state.
-- The walk changes the demo team's data: it adds a lock, a passed deputy attempt and a model-call record. Delete those three afterwards and run `aws amplifygen3 backend seed --env production --region us-east-2`; the seed alone does not remove them.
+- The walk changes the demo team's data: it adds a lock, a passed deputy attempt and a model-call record. Afterwards run `aws amplifygen3 backend seed --env production --region us-east-2`, which removes all three.
 
 ## Recording checklist
 
