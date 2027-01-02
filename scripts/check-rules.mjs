@@ -66,10 +66,25 @@ for (const file of files) {
   keys.add(key);
 }
 
+function read(file) {
+  try {
+    return readFileSync(new URL(file, RULES), "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
 const rules = new Map();
 for (const key of [...keys].sort()) {
-  const json = readFileSync(new URL(`${key}.json`, RULES), "utf8");
-  const md = readFileSync(new URL(`${key}.md`, RULES), "utf8");
+  const json = read(`${key}.json`);
+  const md = read(`${key}.md`);
+  if (json === undefined || md === undefined) {
+    // A rule is a pair: the app refuses a half that has no partner, and names
+    // the missing file, so the check reports it the same way.
+    const missing = [json === undefined ? `${key}.json` : "", md === undefined ? `${key}.md` : ""].filter(Boolean);
+    check(`${key} is a complete rule pair`, false, `missing ${missing.join(" and ")}`);
+    continue;
+  }
   check(`${key} files are under 64 KB`, json.length <= MAX_BYTES && md.length <= MAX_BYTES);
 
   let file;
@@ -97,8 +112,12 @@ const reset = rules.get("daily-demo-reset");
 if (!reset) {
   check("the daily demo reset rule is there", false, "add .infinitary/rules/daily-demo-reset.json and .md");
 } else {
-  check("the daily demo reset runs once a day", reset.when.kind === "daily" && reset.when.times.length === 1);
-  check("the daily demo reset keeps a time zone", typeof reset.when.timeZone === "string" && zoneKnown(reset.when.timeZone));
+  const times = Array.isArray(reset.when?.times) ? reset.when.times : [];
+  check("the daily demo reset runs once a day", reset.when?.kind === "daily" && times.length === 1);
+  check(
+    "the daily demo reset keeps a time zone",
+    typeof reset.when?.timeZone === "string" && zoneKnown(reset.when.timeZone),
+  );
   check(
     "the daily demo reset runs the production seed",
     reset.prompt.includes("aws amplifygen3 backend seed --env production --region us-east-2"),
