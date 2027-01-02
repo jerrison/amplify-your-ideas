@@ -1,0 +1,4 @@
+{
+  "name": "Reset the demo team daily",
+  "when": { "kind": "daily", "times": ["04:00"], "timeZone": "America/Los_Angeles" }
+}

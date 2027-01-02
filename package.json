@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node scripts/check-radar.mjs",
+    "test": "node scripts/check-radar.mjs && node scripts/check-rules.mjs",
     "test:browser": "playwright test -c playwright-ct.config.ts"
   },
   "dependencies": {
