@@ -15,7 +15,7 @@ concurrency:
 jobs:
   delete:
     # Same-repository pull requests only: Amplify never previews fork branches.
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref != 'main'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref != 'main' && vars.AWS_PREVIEW_CLEANUP_ROLE_ARN != ''
     runs-on: ubuntu-latest
     steps:
       - name: Check out the base branch's cleanup script
@@ -39,6 +39,7 @@ jobs:
         env:
           GIT_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
+          set -euo pipefail
           list() { aws amplifygen3 branch list --app amplify-your-ideas --env preview --region us-east-2 --output json; }
           names=$(list | jq -r --arg ref "$GIT_BRANCH" -f scripts/preview-backend-to-delete.jq)
           if [ -z "$names" ]; then
@@ -52,7 +53,10 @@ jobs:
           done <<<"$names"
           for i in $(seq 1 30); do
             left=$(list | jq -r --arg ref "$GIT_BRANCH" -f scripts/preview-backend-to-delete.jq)
-            [ -z "$left" ] && echo "Deleted $GIT_BRANCH" && exit 0
+            if [ -z "$left" ]; then
+              echo "Deleted $GIT_BRANCH"
+              exit 0
+            fi
             sleep 10
           done
           echo "Still present after 5 minutes: $left" >&2
