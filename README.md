@@ -60,7 +60,7 @@ npm run test:browser
 aws amplifygen3 local db lint --level error
 ```
 
-`npm test` runs `scripts/check-radar.mjs`, which checks the pure helpers: risk labels, the cross-training plan and its Markdown export, and the Bedrock draft parser.
+`npm test` runs `scripts/check-radar.mjs`, which checks the pure helpers: risk labels, the cross-training plan and its Markdown export, and the Bedrock draft parser, then `scripts/check-rules.mjs`, which checks the project's automation rules in `.infinitary/rules/`: a rule pair the app can read, and the daily demo reset's schedule and commands.
 
 `npm run test:browser` runs the browser tests in `tests/` with Playwright's component test runner (`playwright-ct.config.ts`), which renders a component alone in Chromium with the app's styles. `tests/heatmap-scroll.spec.tsx` renders the risk heatmap with the demo team's 12 teammates and 24 duties, scrolls it down, sideways and both ways, and checks that the teammate headings stay at its top and the duty names at its left with no cell painted over them. Install the browser once with `npx playwright install chromium`.
 
@@ -150,6 +150,8 @@ It puts back the team's name, members, duties, shadow checks, attempts and two l
 The reset runs as one transaction, so a visitor sees the team before or after it, never half of it. A visitor's write in the same moment can make it fail with a constraint error; nothing has changed then, so run it again. What a visitor saves while it runs can also stay, as if they had saved it just after; the next reset removes it.
 
 `scripts/check-seed.mjs` proves this on the local stack: it signs in as the demo account, changes the team, duties, checks, attempts, locks and model-call budget as a visitor can, re-runs the seed and compares what the next visitor reads.
+
+A daily reset runs the same command at 04:00 Pacific time. Its rule is in `.infinitary/rules/daily-demo-reset.json` and its prompt in `.infinitary/rules/daily-demo-reset.md`, so it arrives off and starts only when the captain turns it on in Settings → Automation. While the backend is paused the run resumes it first; the prompt has both commands and asks for a retry before it reports a failure.
 
 ## Optional Bedrock
 
