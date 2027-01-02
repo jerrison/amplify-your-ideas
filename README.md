@@ -98,7 +98,7 @@ Pass `--region us-east-2` so the commands reach the app's region; the CLI's conf
 
 ### Preview backend cleanup
 
-AWS allows ten backend branches per app, and Amplify Gen 3 leaves a preview branch behind when a pull request closes. `.github/workflows/delete-preview-backend.yml` deletes the preview backend branch of a pull request's git branch when the pull request merges or closes, so the limit is not reached again. It runs as a GitHub OIDC role whose ARN sits in the repository variable `AWS_PREVIEW_CLEANUP_ROLE_ARN`; the role needs `amplifygen3:ListBranches` and `amplifygen3:DeleteBranch` on the `preview` environment's branches and nothing else. The workflow checks out `main`, never the pull request's code. `node scripts/check-preview-cleanup.mjs` checks the branch picker against a `branch list` answer.
+AWS allows ten backend branches per app, and Amplify Gen 3 leaves a preview branch behind when a pull request closes. `.github/workflows/delete-preview-backend.yml` deletes the preview backend branch of a pull request's git branch when the pull request merges or closes, so the limit is not reached again. It runs as a GitHub OIDC role whose ARN sits in the repository variable `AWS_PREVIEW_CLEANUP_ROLE_ARN`; the role `amplify-preview-cleanup` allows only `amplifygen3:ListBranches` on the `preview` environment and `amplifygen3:DeleteBranch` on its branches, and is trusted only for this repository's `pull_request` events. The job is skipped while the variable is empty. The workflow checks out `main`, never the pull request's code. `node scripts/check-preview-cleanup.mjs` checks the branch picker against a `branch list` answer.
 
 ## Demo path
 
